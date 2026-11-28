@@ -27,6 +27,7 @@
   color-scheme: light;
 }
 .auth-password-field { display: flex; gap: 5px; }
+.auth-password-field > .mqds-edit-field { flex: 1; }
 .auth-password-field button, .auth-switch button { padding: 7px; background: transparent; color: #533682; font-weight: 650; }
 .auth-password-field button:hover, .auth-switch button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .auth-content #auth-password-hint { margin: -4px 0 0; }
@@ -239,12 +240,12 @@ dialog.auth-dialog:has(.auth-content > [role="status"]) .auth-content h2 {
   border-radius: 50%;
   background: currentColor;
 }
-.auth-dialog .auth-password-field input[type="text"] + button { background: #ffdfcd; border-color: #b88c83; }
-.auth-dialog .auth-password-field input[type="text"] + button:hover { background: #ffd0b4; }
-.auth-dialog .auth-password-field input[type="text"] + button::before {
+.auth-dialog .auth-password-field .mqds-edit-field:has(input[type="text"]) + button { background: #ffdfcd; border-color: #b88c83; }
+.auth-dialog .auth-password-field .mqds-edit-field:has(input[type="text"]) + button:hover { background: #ffd0b4; }
+.auth-dialog .auth-password-field .mqds-edit-field:has(input[type="text"]) + button::before {
   mask-image: linear-gradient(45deg, #000 42%, transparent 43% 57%, #000 58%);
 }
-.auth-dialog .auth-password-field input[type="text"] + button::after {
+.auth-dialog .auth-password-field .mqds-edit-field:has(input[type="text"]) + button::after {
   width: 25px;
   height: 2px;
   border-radius: 2px;

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import {
+  AnimatedTextField,
   Modal,
   Button,
   Select,
@@ -121,11 +122,13 @@ export const TicketCreationModal: React.FC<Props> = ({ isOpen, onClose, onSucces
         {/* Topic — full-width via CSS: label:has(input[name="topic"]) { grid-column: 1 / -1 } */}
         <label>
           Topic
-          <input
-            {...register('topic')}
-            placeholder="What are you working on?"
-            autoFocus
-          />
+          <AnimatedTextField>
+            <input
+              {...register('topic')}
+              placeholder="What are you working on?"
+              autoFocus
+            />
+          </AnimatedTextField>
           {errors.topic && (
             <span
               className="flex items-center gap-1 text-xs font-mono"
@@ -139,25 +142,27 @@ export const TicketCreationModal: React.FC<Props> = ({ isOpen, onClose, onSucces
         {/* Description — explicit full-width since no matching label selector */}
         <label style={{ gridColumn: '1 / -1' }}>
           Describe your problem
-          <textarea
-            {...register('description')}
-            rows={3}
-            placeholder="Describe your issue, what you've tried, and any relevant code snippets…"
-            style={{
-              width: '100%',
-              minHeight: 80,
-              padding: '9px 11px',
-              borderRadius: 7,
-              border: '1px solid #aa95ad',
-              background: '#f1e8f6',
-              color: '#251644',
-              fontSize: 16,
-              fontFamily: 'var(--mqds-font, Inter)',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              transition: 'border-color .18s ease',
-            }}
-          />
+          <AnimatedTextField>
+            <textarea
+              {...register('description')}
+              rows={3}
+              placeholder="Describe your issue, what you've tried, and any relevant code snippets…"
+              style={{
+                width: '100%',
+                minHeight: 80,
+                padding: '9px 11px',
+                borderRadius: 7,
+                border: '1px solid #aa95ad',
+                background: '#f1e8f6',
+                color: '#251644',
+                fontSize: 16,
+                fontFamily: 'var(--mqds-font, Inter)',
+                resize: 'vertical',
+                boxSizing: 'border-box',
+                transition: 'border-color .18s ease',
+              }}
+            />
+          </AnimatedTextField>
           {errors.description && (
             <span
               className="flex items-center gap-1 text-xs font-mono"
