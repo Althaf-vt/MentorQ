@@ -41,6 +41,24 @@ export const TicketHistoryArchivePage: React.FC = () => {
   const [page, setPage] = useState(1)
   const [selectedSession, setSelectedSession] = useState<SessionDetailData | null>(null)
 
+  // Per-filter counts for filter pills
+  const filterCounts = useMemo(() => {
+    const counts: Record<FilterStatus, number> = {
+      ALL: tickets.length,
+      COMPLETED: 0,
+      CANCELLED: 0,
+      REJECTED: 0,
+      PENDING: 0,
+    }
+    for (const t of tickets) {
+      if (t.status === 'COMPLETED') counts.COMPLETED++
+      else if (t.status === 'CANCELLED') counts.CANCELLED++
+      else if (t.status === 'REJECTED') counts.REJECTED++
+      else if (t.status === 'PENDING' || t.status === 'ACTIVE' || t.status === 'APPROVED') counts.PENDING++
+    }
+    return counts
+  }, [tickets])
+
   // Filter tickets
   const filtered = useMemo(() => {
     return tickets.filter((t) => {
@@ -48,7 +66,12 @@ export const TicketHistoryArchivePage: React.FC = () => {
         !q.trim() ||
         t.topic.toLowerCase().includes(q.toLowerCase()) ||
         t.description.toLowerCase().includes(q.toLowerCase())
-      const matchS = status === 'ALL' || t.status === status
+      const matchS =
+        status === 'ALL'
+          ? true
+          : status === 'PENDING'
+          ? t.status === 'PENDING' || t.status === 'ACTIVE' || t.status === 'APPROVED'
+          : t.status === status
       return matchQ && matchS
     })
   }, [tickets, q, status])
@@ -244,19 +267,10 @@ export const TicketHistoryArchivePage: React.FC = () => {
                 color: status === key ? '#fff' : 'var(--mqds-muted)',
               }}
             >
-              {label}
+              {label} <span style={{ opacity: 0.7 }}>{filterCounts[key]}</span>
             </button>
           ))}
         </div>
-      </div>
-
-      {/* ── Section Title ───────────────────────────────────────── */}
-      <div className="sectionTitle">
-        <h2>History</h2>
-        <span>
-          {String(filtered.length).padStart(2, '0')}{' '}
-          {filtered.length === 1 ? 'session' : 'sessions'}
-        </span>
       </div>
 
       {/* ── Table & Pagination ──────────────────────────────────── */}
