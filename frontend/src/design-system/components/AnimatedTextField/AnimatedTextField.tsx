@@ -5,7 +5,9 @@ type Snapshot = { value: string; start: number | null; end: number | null };
 type Trail = { id: number; deleted: boolean; before: string; text: string; after: string };
 
 const textTypes = new Set(['text', 'search', 'email', 'url', 'tel', 'password']);
-const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const segmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : undefined;
 
 function isTextControl(node: EventTarget | null): node is TextControl {
   return node instanceof HTMLTextAreaElement ||
@@ -16,11 +18,11 @@ function snapshot(field: TextControl): Snapshot {
   return { value: field.value, start: field.selectionStart, end: field.selectionEnd };
 }
 
-function isBoundary(value: string, offset: number) {
+function isBoundary(value: string, offset: number, segmenter: Intl.Segmenter) {
   return offset === value.length || segmenter.segment(value).containing(offset)?.index === offset;
 }
 
-function editTrail(previous: Snapshot, value: string, inputType: string) {
+function editTrail(previous: Snapshot, value: string, inputType: string, segmenter: Intl.Segmenter) {
   const { value: old, start, end } = previous;
   let left = start ?? 0;
   let right = end ?? 0;
@@ -33,8 +35,8 @@ function editTrail(previous: Snapshot, value: string, inputType: string) {
   const insertEnd = value.length - after.length;
   if (start !== null && end !== null && left >= 0 && insertEnd >= left &&
       value.startsWith(before) && value.endsWith(after) &&
-      isBoundary(old, left) && isBoundary(old, right) &&
-      isBoundary(value, left) && isBoundary(value, insertEnd)) {
+      isBoundary(old, left, segmenter) && isBoundary(old, right, segmenter) &&
+      isBoundary(value, left, segmenter) && isBoundary(value, insertEnd, segmenter)) {
     const inserted = value.slice(left, insertEnd);
     return { before, after, text: inserted || old.slice(left, right), deleted: !inserted };
   }
@@ -109,12 +111,12 @@ export function AnimatedTextField({
     const masked = sensitive || (field instanceof HTMLInputElement && field.type === 'password');
     const before = previous.current;
     previous.current = masked ? null : snapshot(field);
-    if (!native.isTrusted || matchMedia('(prefers-reduced-motion: reduce)').matches || native.isComposing ||
+    if (!segmenter || !native.isTrusted || matchMedia('(prefers-reduced-motion: reduce)').matches || native.isComposing ||
       !/^(insertText|insertFromPaste|insertLineBreak|delete)/.test(native.inputType ?? '')) return;
 
     const edit = masked
       ? { before: '', after: '', text: '', deleted: native.inputType.startsWith('delete') }
-      : before && before.value !== field.value && editTrail(before, field.value, native.inputType);
+      : before && before.value !== field.value && editTrail(before, field.value, native.inputType, segmenter);
     if (!edit || (!masked && !edit.text.trim())) return;
     setMirror(mirrorStyle(field));
     syncScroll(field);
