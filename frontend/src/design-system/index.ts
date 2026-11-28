@@ -17,6 +17,7 @@ export { Checkbox, type CheckboxProps } from './components/Checkbox/Checkbox';
 export { DocumentFolder, type DocumentFolderItem, type DocumentFolderProps } from './components/DocumentFolder/DocumentFolder';
 export { cardTiltHandlers } from './lib/card-tilt';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState/EmptyState';
+export { ExpandingSearchDock, type ExpandingSearchDockProps } from './components/ExpandingSearchDock/ExpandingSearchDock';
 export { Input, type InputProps } from './components/Input/Input';
 export { Loader } from './components/Loader/Loader';
 export { LogoBlockLoader, type LogoBlockLoaderProps } from './components/Loader/LogoBlockLoader';
