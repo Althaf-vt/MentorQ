@@ -222,7 +222,8 @@ dialog.mqds-modal.mentor-workspace { width: min(820px, 94vw); }
 .live-composer { display: grid; gap: 5px; padding: 12px 16px 15px; border-top: 1px solid #cbc6df42; }
 .live-composer label { font-size: .8rem; color: #ded9ee; }
 .live-composer div { display: flex; gap: 8px; }
-.live-composer input { flex: 1; width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #9177ab; border-radius: 7px; background: #fffaf0; color: #251644; }
+.live-composer .mqds-edit-field { flex: 1; }
+.live-composer input { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #9177ab; border-radius: 7px; background: #fffaf0; color: #251644; }
 .live-composer .cta { flex: none; padding: 9px 12px; }
 .live-composer .cta:disabled { opacity: .56; cursor: default; }
 .live-chat-closed { margin: 0; padding: 14px 16px; border-top: 1px solid #cbc6df42; color: #d5d0e8; font-size: .9rem; }

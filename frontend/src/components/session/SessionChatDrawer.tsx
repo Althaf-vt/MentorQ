@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { darkTheme } from '@/design-system'
+import { AnimatedTextField, darkTheme } from '@/design-system'
 import type { Message } from '@/types/operational.types'
 
 export interface SessionChatDrawerProps {
@@ -185,14 +185,16 @@ export const SessionChatDrawer: React.FC<SessionChatDrawerProps> = ({
               {isMentor ? 'Message your student' : 'Message your mentor'}
             </label>
             <div>
-              <input
-                id="session-message"
-                type="text"
-                value={msg}
-                maxLength={1000}
-                onChange={(e) => setMsg(e.target.value)}
-                placeholder="Write a message or paste a link…"
-              />
+              <AnimatedTextField>
+                <input
+                  id="session-message"
+                  type="text"
+                  value={msg}
+                  maxLength={1000}
+                  onChange={(e) => setMsg(e.target.value)}
+                  placeholder="Write a message or paste a link…"
+                />
+              </AnimatedTextField>
               <button className="cta" type="submit" disabled={!msg.trim()}>
                 Send <span aria-hidden="true">&rarr;</span>
               </button>
