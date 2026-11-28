@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
+import { AnimatedTextField } from '../AnimatedTextField/AnimatedTextField';
 
 export type ExpandingSearchDockProps = {
   label: string;
@@ -8,13 +9,6 @@ export type ExpandingSearchDockProps = {
   onValueChange: (value: string) => void;
   onSearch?: (query: string) => void;
   placeholder?: string;
-};
-
-type GlyphTrail = {
-  id: number;
-  before: string;
-  glyphs: string;
-  deleted: boolean;
 };
 
 export function ExpandingSearchDock({
@@ -26,9 +20,6 @@ export function ExpandingSearchDock({
 }: ExpandingSearchDockProps) {
   const [expanded, setExpanded] = useState(() => Boolean(query));
   const reduceMotion = useReducedMotion();
-  const [trails, setTrails] = useState<GlyphTrail[]>([]);
-  const [scrollOffset, setScrollOffset] = useState(0);
-  const trailId = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
@@ -46,41 +37,8 @@ export function ExpandingSearchDock({
 
   function collapse() {
     restoreFocus.current = true;
-    setTrails([]);
-    setScrollOffset(0);
     setExpanded(false);
     if (query) onValueChange('');
-  }
-
-  function changeQuery(event: ChangeEvent<HTMLInputElement>) {
-    const nextQuery = event.currentTarget.value;
-    onValueChange(nextQuery);
-    if (reduceMotion || (event.nativeEvent as InputEvent).isComposing) return;
-
-    const previous = Array.from(query);
-    const next = Array.from(nextQuery);
-    let start = 0;
-    let oldEnd = previous.length;
-    let newEnd = next.length;
-    while (start < oldEnd && start < newEnd && previous[start] === next[start]) start++;
-    while (oldEnd > start && newEnd > start && previous[oldEnd - 1] === next[newEnd - 1]) {
-      oldEnd--;
-      newEnd--;
-    }
-
-    const deleted = newEnd === start;
-    const changed = deleted ? previous.slice(start, oldEnd) : next.slice(start, newEnd);
-    const glyphs = changed.slice(0, 32).join('');
-    if (!glyphs.trim()) return;
-
-    const trail = {
-      id: ++trailId.current,
-      before: next.slice(0, start).join(''),
-      glyphs,
-      deleted,
-    };
-    setScrollOffset(event.currentTarget.scrollLeft);
-    setTrails((current) => [...current.slice(-7), trail]);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -116,7 +74,7 @@ export function ExpandingSearchDock({
       </button>
       {expanded && (
         <>
-          <div className="mqds-search-field">
+          <AnimatedTextField className="mqds-search-field">
             <motion.input
               ref={input}
               type="search"
@@ -128,34 +86,9 @@ export function ExpandingSearchDock({
               transition={reduceMotion ? { duration: 0 } : {
                 duration: .28, delay: .08, ease: [.22, .75, .25, 1],
               }}
-              onChange={changeQuery}
-              onScroll={(event) => setScrollOffset(event.currentTarget.scrollLeft)}
+              onChange={(event) => onValueChange(event.target.value)}
             />
-            {!reduceMotion && trails.length > 0 && (
-              <div className="mqds-search-trails" aria-hidden="true">
-                {trails.map((trail) => (
-                  <span
-                    key={trail.id}
-                    className="mqds-search-trail"
-                    style={{ insetInlineStart: `calc(var(--mqds-space-xs) - ${scrollOffset}px)` }}
-                  >
-                    <span className="mqds-search-trail-prefix">{trail.before}</span>
-                    <motion.span
-                      className="mqds-search-trail-glyphs"
-                      initial={trail.deleted ? { opacity: .85, y: 0 } : { opacity: .7, y: 4 }}
-                      animate={trail.deleted
-                        ? { opacity: 0, y: -10, scale: .94 }
-                        : { opacity: [.7, .95, 0], y: [4, 0, 0] }}
-                      transition={{ duration: .32, ease: [.19, .82, .25, 1] }}
-                      onAnimationComplete={() => setTrails((current) => current.filter(({ id }) => id !== trail.id))}
-                    >
-                      {trail.glyphs}
-                    </motion.span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          </AnimatedTextField>
           <button type="button" aria-label="Close search" onClick={collapse}>
             <X aria-hidden="true" />
           </button>

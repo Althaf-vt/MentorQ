@@ -57,25 +57,6 @@
   flex: 1 1 0;
   min-inline-size: 0;
 }
-.mqds-search-trails {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.mqds-search-trail {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  block-size: 44px;
-  white-space: pre;
-}
-.mqds-search-trail-prefix { visibility: hidden; }
-.mqds-search-trail-glyphs {
-  color: var(--mqds-accent);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--mqds-accent) 55%, transparent);
-}
 .mqds-search-dock input {
   box-sizing: border-box;
   inline-size: 100%;
