@@ -9,6 +9,7 @@ export { animations } from './tokens/animations';
 export { darkTheme } from './themes/dark';
 export { lightTheme } from './themes/light';
 export { Avatar, type AvatarProps } from './components/Avatar/Avatar';
+export { AnimatedTextField } from './components/AnimatedTextField/AnimatedTextField';
 export { Badge, type BadgeProps } from './components/Badge/Badge';
 export { Button, type ButtonProps } from './components/Button/Button';
 export { Calendar, calendarDateKey, type CalendarProps } from './components/Calendar/Calendar';
