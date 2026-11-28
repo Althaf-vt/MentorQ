@@ -159,7 +159,7 @@ export const StudentDashboardPage: React.FC = () => {
             {user?.fullName
               ? `${user.fullName.split(' ')[0]}'s `
               : 'Your '}
-            <span>requests.</span>
+            <span>requests</span>
           </h1>
           <button
             type="button"
