@@ -156,10 +156,7 @@ export const StudentDashboardPage: React.FC = () => {
       <section className="hero student-dashboard-hero">
         <div>
           <h1 className="preview-page-title">
-            {user?.fullName
-              ? `${user.fullName.split(' ')[0]}'s `
-              : 'Your '}
-            <span>requests</span>
+            My <span>requests</span>
           </h1>
           <button
             type="button"
