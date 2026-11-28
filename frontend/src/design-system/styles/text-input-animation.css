@@ -1,0 +1,45 @@
+.mqds-edit-field { display: block; position: relative; min-width: 0; }
+.mqds-edit-viewport {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mqds-edit-mirror {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+.mqds-edit-hidden { visibility: hidden; }
+.mqds-edit-glyph, .mqds-edit-cue {
+  position: relative;
+  color: var(--mqds-accent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--mqds-accent) 55%, transparent);
+  animation: mqds-edit-arrive .32s cubic-bezier(.19,.82,.25,1) both;
+}
+.mqds-edit-glyph[data-deleted="true"], .mqds-edit-cue[data-deleted="true"] {
+  animation-name: mqds-edit-depart;
+}
+.mqds-edit-cue {
+  display: inline-block;
+  margin-inline-start: var(--mqds-space-xs);
+  width: var(--mqds-space-sm);
+  height: 2px;
+  border-radius: var(--mqds-radius-pill);
+  background: currentColor;
+}
+@keyframes mqds-edit-arrive {
+  0% { opacity: .7; top: 4px; }
+  35% { opacity: .95; top: 0; }
+  100% { opacity: 0; top: 0; }
+}
+@keyframes mqds-edit-depart {
+  from { opacity: .85; top: 0; }
+  to { opacity: 0; top: -10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mqds-edit-viewport { visibility: hidden; }
+}

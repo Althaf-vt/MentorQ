@@ -16,6 +16,7 @@
 @import './card-tilt.css';
 @import './document-folder.css';
 @import './expanding-search-dock.css';
+@import './text-input-animation.css';
 
 .mqds-button, .mqds-control, .mqds-checkbox, .mqds-badge, .mqds-avatar, .mqds-card, .mqds-tooltip, .mqds-modal, .mqds-loader {
   box-sizing: border-box;
