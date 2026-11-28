@@ -184,10 +184,11 @@ export const MentorsDirectoryPage: React.FC = () => {
               <Search className="w-4 h-4 text-[var(--mqds-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search by mentor name or expertise (e.g. React, System Design)..."
+                placeholder="Search mentors by name or topic…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="mqds-control pl-10 text-xs !min-h-[42px] shadow-xs w-full"
+                className="mqds-control text-xs !min-h-[42px] shadow-xs w-full"
+                style={{ paddingLeft: '2.5rem' }}
               />
             </div>
             <span className="text-xs font-mono text-[var(--mqds-muted)] self-center">
