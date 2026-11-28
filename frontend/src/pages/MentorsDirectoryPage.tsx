@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { Heart, Search, Star, Clock } from 'lucide-react'
+import { Heart, Star, Clock } from 'lucide-react'
 import {
   useGetMentorsDirectoryQuery,
   useGetFavoriteMentorsQuery,
@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ExpandingSearchDock,
   Skeleton,
   cardTiltHandlers,
   lightTheme,
@@ -180,17 +181,12 @@ export const MentorsDirectoryPage: React.FC = () => {
 
           {/* Search Input Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-            <div className="relative w-full max-w-md">
-              <Search className="w-4 h-4 text-[var(--mqds-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search mentors by name or topic…"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="mqds-control text-xs !min-h-[42px] shadow-xs w-full"
-                style={{ paddingLeft: '2.5rem' }}
-              />
-            </div>
+            <ExpandingSearchDock
+              label="Search mentors"
+              placeholder="Search mentors by name or topic…"
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+            />
             <span className="text-xs font-mono text-[var(--mqds-muted)] self-center">
               Showing {displayedMentors.length} {displayedMentors.length === 1 ? 'mentor' : 'mentors'}
             </span>

@@ -1,12 +1,13 @@
 import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useGetStudentTicketsQuery } from '@/store/api/ticketApi'
 import type { Ticket } from '@/types/operational.types'
 import {
   Badge,
   Button,
   EmptyState,
+  ExpandingSearchDock,
   Skeleton,
   Table,
 } from '@/design-system'
@@ -207,37 +208,15 @@ export const TicketHistoryArchivePage: React.FC = () => {
           margin: '24px 0 16px',
         }}
       >
-        {/* Search */}
-        <div style={{ position: 'relative', width: 'min(100%, 320px)' }}>
-          <Search
-            style={{
-              position: 'absolute',
-              left: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: 14,
-              height: 14,
-              color: 'var(--mqds-muted)',
-              pointerEvents: 'none',
-            }}
-          />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setPage(1)
-            }}
-            placeholder="Search tickets by topic…"
-            className="mqds-control"
-            style={{
-              paddingLeft: 32,
-              fontSize: 13,
-              fontFamily: 'var(--mqds-font)',
-              width: '100%',
-            }}
-          />
-        </div>
+        <ExpandingSearchDock
+          label="Search session history"
+          placeholder="Search tickets by topic…"
+          value={q}
+          onValueChange={(value) => {
+            setQ(value)
+            setPage(1)
+          }}
+        />
 
         {/* Filter pills */}
         <div className="flex items-center gap-1.5 flex-wrap">
