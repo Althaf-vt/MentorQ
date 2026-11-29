@@ -21,6 +21,9 @@
   --mqds-lilac: #c8aff7;
   --mqds-peach: #ffae8a;
   --mqds-navy: #272440;
+  --mqds-card-glass-wash: linear-gradient(125deg,
+    color-mix(in srgb, var(--mqds-surface) 18%, transparent),
+    color-mix(in srgb, var(--mqds-surface) 55%, transparent) 72%);
   --mqds-ticket-surface: #fff9ef;
   --mqds-ticket-heading-background:
     repeating-radial-gradient(ellipse at right top, transparent 0 15px, #85425455 16px 17px, transparent 18px 26px) right top / 145px 100% no-repeat,
@@ -90,6 +93,7 @@
 [data-mqds="light"] {
   --mqds-canvas: #f4efe8;
   --mqds-surface: var(--mqds-ivory);
+  --mqds-light-card-glass-tint: radial-gradient(ellipse at 8% 0, color-mix(in srgb, var(--mqds-lilac) 33%, transparent), transparent 75%);
   --mqds-text: var(--mqds-ink);
   --mqds-muted: var(--mqds-muted-ink);
   --mqds-accent: #59388e;
