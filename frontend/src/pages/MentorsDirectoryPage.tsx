@@ -16,7 +16,6 @@ import {
   ExpandingSearchDock,
   Skeleton,
   cardTiltHandlers,
-  lightTheme,
 } from '@/design-system'
 import { MentorGallery } from '@/components/preview/MentorGallery'
 import { FavoriteMentorStack } from '@/components/mentors/FavoriteMentorStack'
@@ -244,8 +243,7 @@ export const MentorsDirectoryPage: React.FC = () => {
                   <div key={mId} className="min-w-0" {...cardTiltHandlers}>
                     <div className="mqds-tilt-surface h-full">
                       <Card
-                        variant="paper"
-                        data-mqds={lightTheme}
+                        variant="glass"
                         interactive
                         className="mentor-directory-card"
                       >
