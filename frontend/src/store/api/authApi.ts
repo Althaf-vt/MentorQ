@@ -48,21 +48,13 @@ export const authApi = baseApi.injectEndpoints({
     }),
     updateMe: builder.mutation<
       { status: string; data: User },
-      Partial<User> & Record<string, unknown>
+      Pick<Partial<User>, 'fullName' | 'bio' | 'socialLinks'>
     >({
-      query: (updateData) => {
-        const { fullName, avatarUrl, socialLinks, ...rest } = updateData
-        return {
-          url: '/users/me',
-          method: 'PATCH',
-          body: {
-            ...rest,
-            ...(fullName ? { full_name: fullName } : {}),
-            ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
-            ...(socialLinks ? { social_links: socialLinks } : {}),
-          },
-        }
-      },
+      query: (body) => ({
+        url: '/users/me',
+        method: 'PATCH',
+        body,
+      }),
       invalidatesTags: ['User'],
     }),
 
