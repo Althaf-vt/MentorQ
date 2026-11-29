@@ -214,7 +214,24 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   border-radius: 8px;
 }
 :where(:root[data-mqds="light"]) .student-request-grid > .lean-ticket-card[data-variant="ticket"] {
-  border-color: color-mix(in srgb, var(--mqds-muted) 16%, transparent);
+  --ticket-edge-color: color-mix(in srgb, var(--mqds-muted) 16%, transparent);
+  background:
+    radial-gradient(circle at left center, transparent 9.6px, var(--ticket-edge-color) 10px 10.5px, transparent 10.8px)
+      left center / 12px 24px no-repeat border-box,
+    var(--mqds-card-glass-wash), var(--mqds-light-card-glass-tint), var(--mqds-canvas);
+  border-color: var(--ticket-edge-color);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(:root[data-mqds="light"]) .student-request-grid > .lean-ticket-card[data-variant="ticket"][data-interactive="true"]:is(:hover, :focus-within) {
+    --ticket-edge-color: color-mix(in srgb, var(--mqds-muted) 24%, transparent);
+    border-color: var(--ticket-edge-color);
+    box-shadow:
+      inset 0 1px 1.5px #ffffff,
+      inset 0 -1px var(--ticket-edge-color),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+      0 14px 34px -4px rgba(12, 8, 28, 0.38),
+      0 4px 10px rgba(12, 8, 28, 0.2);
+  }
 }
 .lean-ticket-card > .mqds-card-body {
   min-width: 0;
