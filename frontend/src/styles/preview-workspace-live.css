@@ -1,5 +1,50 @@
 dialog.mqds-modal.mentor-workspace { width: min(820px, 94vw); }
 
+.mentor-dashboard-availability {
+  --request-filter-pill-fill: color-mix(in srgb, var(--mqds-surface) 72%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: .8125rem;
+  font-weight: var(--mqds-weight-bold);
+  text-align: start;
+}
+
+.mentor-dashboard-availability::before {
+  content: "";
+  flex: 0 0 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--mqds-muted);
+}
+
+.mentor-dashboard-availability[aria-checked="true"] {
+  --request-filter-pill-fill: color-mix(in srgb, var(--mqds-success-surface) 94%, transparent);
+  color: var(--mqds-success-text);
+}
+
+.mentor-dashboard-availability[aria-checked="true"]::before {
+  background: #2e855e;
+  box-shadow: 0 0 8px #2e855e88;
+}
+
+.mentor-dashboard-availability:disabled { cursor: wait; }
+
+.mentor-triage-header {
+  flex-wrap: wrap;
+  gap: var(--mqds-space-sm) var(--mqds-space-md);
+}
+
+.mentor-triage-header .request-filter-pills { margin-inline-start: auto; }
+
+@media (hover: hover) {
+  .mentor-dashboard-availability:not(:disabled):hover { background-color: var(--mqds-hover); }
+  .mentor-dashboard-availability[aria-checked="true"]:not(:disabled):hover {
+    background-color: var(--mqds-success-surface);
+  }
+}
+
 .triage-toolbar { display: grid; grid-template-columns: minmax(0, 240px); margin-bottom: 16px; }
 .triage-toolbar .mqds-select { --mqds-field: #f1e8f6; --mqds-field-border: #aa95ad; color: var(--mqds-ink); }
 [data-mqds="dark"] .triage-toolbar:not(.mqds-modal .triage-toolbar) .mqds-select {

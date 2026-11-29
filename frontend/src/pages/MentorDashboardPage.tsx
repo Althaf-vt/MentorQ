@@ -31,6 +31,7 @@ import {
   type SessionDetailData,
 } from '@/components/session/SessionDetailModal'
 import type { Ticket } from '@/types/operational.types'
+import type { MentorProfile } from '@/types/auth.types'
 
 const historyTime = new Intl.DateTimeFormat('en-IN', {
   month: 'short',
@@ -40,6 +41,12 @@ const historyTime = new Intl.DateTimeFormat('en-IN', {
 })
 
 const HISTORY_PER_PAGE = 5
+
+type DashboardMentorProfile = MentorProfile & {
+  isOnline?: boolean
+  dailyAvailableMinutes?: number
+  operatingHours?: MentorProfile['operating_hours']
+}
 
 export const MentorDashboardPage: React.FC = () => {
   const navigate = useNavigate()
@@ -91,8 +98,8 @@ export const MentorDashboardPage: React.FC = () => {
   }, [refetchPool])
 
   const user = useAppSelector((state) => state.auth.user)
-  const profile = mentorProfileResp?.data
-  const isOnline = profile?.is_online ?? false
+  const profile = mentorProfileResp?.data as DashboardMentorProfile | undefined
+  const isOnline = profile?.isOnline ?? profile?.is_online ?? false
   const mentorName = user?.fullName || ''
 
   // Filter tickets
@@ -147,17 +154,16 @@ export const MentorDashboardPage: React.FC = () => {
   const toggleAvailability = async () => {
     try {
       if (!profile) return
-      const parsedMinutes = parseInt(String(profile.daily_available_minutes || 60), 10)
+      const hours = profile.operatingHours ?? profile.operating_hours
 
       await updateProfile({
         isOnline: !isOnline,
-        dailyAvailability: parsedMinutes,
+        dailyAvailability: profile.dailyAvailableMinutes ?? profile.daily_available_minutes ?? 60,
         operatingHours: {
-          startTime: profile.operating_hours?.start || '09:00',
-          endTime: profile.operating_hours?.end || '17:00',
-          timezone: profile.operating_hours?.timezone || 'Asia/Kolkata',
+          startTime: hours?.start || '09:00',
+          endTime: hours?.end || '17:00',
+          timezone: hours?.timezone || 'Asia/Kolkata',
         },
-        expertiseTags: profile.expertise_tags || [],
       }).unwrap()
       refetchProfile()
     } catch (err) {
@@ -307,35 +313,12 @@ export const MentorDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleAvailability}
-              disabled={isUpdatingProfile}
-              className="cursor-pointer transition-all"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '8px 16px',
-                borderRadius: 24,
-                fontSize: 13,
-                fontWeight: 700,
-                fontFamily: 'var(--mqds-font-mono)',
-                border: '1px solid var(--mqds-border-subtle)',
-                background: isOnline
-                  ? 'var(--mqds-success-surface, #e8f5e9)'
-                  : 'var(--mqds-surface)',
-                color: isOnline
-                  ? 'var(--mqds-success-text, #1b5e20)'
-                  : 'var(--mqds-muted)',
-              }}
+              disabled={!profile || isUpdatingProfile}
+              role="switch"
+              aria-checked={isOnline}
+              aria-label="Available for triage"
+              className="mentor-dashboard-availability"
             >
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: isOnline ? '#2e855e' : 'var(--mqds-muted)',
-                  boxShadow: isOnline ? '0 0 8px #2e855e88' : 'none',
-                }}
-              />
               <span>{isOnline ? 'Online · Available for triage' : 'Offline · Unavailable'}</span>
             </button>
           </div>
@@ -381,9 +364,9 @@ export const MentorDashboardPage: React.FC = () => {
       )}
 
       {/* ── Incoming Doubt Queue (Triage Workspace) ──────────────── */}
-      <div className="sectionTitle" style={{ marginTop: 28 }}>
+      <div className="sectionTitle mentor-triage-header" style={{ marginTop: 28 }}>
         <h2>Incoming triage pool</h2>
-        <div className="flex items-center gap-2">
+        <div className="request-filter-pills flex items-center gap-2">
           <span
             style={{
               fontSize: 13,
@@ -400,17 +383,7 @@ export const MentorDashboardPage: React.FC = () => {
               refetchPool()
               refetchTickets()
             }}
-            className="cursor-pointer"
-            style={{
-              padding: '4px 11px',
-              borderRadius: 20,
-              fontSize: 12,
-              fontWeight: 600,
-              fontFamily: 'var(--mqds-font-mono)',
-              border: '1px solid var(--mqds-border-subtle)',
-              background: 'transparent',
-              color: 'var(--mqds-accent)',
-            }}
+            className="request-refresh-pill"
           >
             ↻ Refresh
           </button>

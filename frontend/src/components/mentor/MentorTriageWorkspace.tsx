@@ -351,11 +351,7 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
             )}
           </section>
         ) : (
-          <section
-            className="triage-detail"
-            aria-label="No request selected"
-            data-mqds={lightTheme}
-          >
+          <section aria-label="No request selected">
             <EmptyState
               title="No request selected"
               description="Select a ticket from the inbox to review details, discuss, or claim."
