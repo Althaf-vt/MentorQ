@@ -66,6 +66,13 @@
   --mqds-text: #f4f7f2;
   --mqds-muted: #cbc6df;
   --mqds-accent: #c5baff;
+  --mqds-dark-card-glass:
+    linear-gradient(125deg,
+      color-mix(in srgb, var(--mqds-surface) 18%, transparent),
+      color-mix(in srgb, var(--mqds-surface) 55%, transparent) 72%),
+    radial-gradient(ellipse at 8% 0, color-mix(in srgb, var(--mqds-lilac) 17%, transparent), transparent 72%),
+    color-mix(in srgb, var(--mqds-canvas) 66%, transparent);
+  --mqds-dark-card-glass-rim: color-mix(in srgb, var(--mqds-lilac) 30%, transparent);
   --mqds-border: #89839b;
   --mqds-field: #302c4c;
   --mqds-field-border: #827aa6;
