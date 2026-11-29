@@ -8,12 +8,12 @@
 @import './ticket-modal.css';
 @import './otp-input.css';
 @import './select.css';
-@import './empty-state.css';
 @import './table.css';
 @import './logo-block-loader.css';
 @import './skeleton.css';
 @import './calendar.css';
 @import './social-links.css';
+@import './empty-state.css';
 @import './card-tilt.css';
 @import './document-folder.css';
 @import './expanding-search-dock.css';
