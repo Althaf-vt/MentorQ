@@ -115,7 +115,7 @@
   line-height: 1.3;
 }
 
-.preview-main.user-settings-page {
+.preview-main:is(.user-settings-page, .mentor-configuration-page) {
   --settings-inset: clamp(1rem, 3vw, 2rem);
   --settings-rule: color-mix(in srgb, var(--mqds-accent) 22%, transparent);
   max-inline-size: 70rem;
@@ -124,7 +124,7 @@
 }
 
 @media (min-width: 900px) {
-  .preview-main.user-settings-page {
+  .preview-main:is(.user-settings-page, .mentor-configuration-page) {
     padding-block-start: max(72px, calc(env(safe-area-inset-top) + 54px));
   }
 }
@@ -180,7 +180,7 @@
   border-radius: var(--mqds-radius-pill);
 }
 
-.user-settings-page .settings-theme-switch:focus-visible {
+:is(.user-settings-page, .mentor-configuration-page) .settings-theme-switch:focus-visible {
   outline-color: var(--mqds-focus);
 }
 
@@ -431,4 +431,157 @@
   }
 
   .settings-header-actions { justify-content: flex-end; }
+}
+
+.mentor-configuration-page .preview-page-title {
+  font-size: clamp(1.65rem, 4.4vw, 4rem);
+}
+
+.settings-identity.mentor-config-availability {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--mqds-space-md);
+  padding: var(--settings-inset);
+}
+
+.mentor-config-availability-copy {
+  display: flex;
+  align-items: center;
+  gap: clamp(.625rem, 1.6vw, 1.5rem);
+}
+
+.mentor-config-availability-copy svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex: none;
+  color: var(--mqds-accent);
+}
+
+.mentor-config-availability-copy h2 {
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  font-weight: var(--mqds-weight-bold);
+  line-height: var(--mqds-heading-line-height);
+}
+
+.mentor-config-availability-copy p {
+  margin-block-start: var(--mqds-space-xs);
+  color: var(--mqds-muted);
+}
+
+.mentor-config-switch { gap: .5rem; }
+.mentor-config-switch:disabled { opacity: .6; cursor: wait; }
+
+.settings-profile-grid.mentor-config-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mentor-config-details > div {
+  grid-template-columns: minmax(7.75rem, 1.2fr) minmax(0, 1fr);
+}
+
+.mentor-config-details time { white-space: nowrap; }
+.mentor-config-daily-limit { max-inline-size: 16rem; }
+
+.mentor-config-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mqds-space-md);
+}
+
+.mentor-config-zone span {
+  margin-inline-start: var(--mqds-space-sm);
+  color: var(--mqds-muted);
+  overflow-wrap: anywhere;
+}
+
+.mentor-config-actions { align-items: center; }
+
+.mentor-config-preview-hours {
+  color: var(--mqds-muted);
+  font-size: var(--mqds-font-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mqds-calendar.mentor-config-calendar {
+  padding: var(--mqds-space-lg) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mentor-config-calendar .mqds-calendar-days {
+  padding-block: var(--mqds-space-sm);
+  border-block: 1px solid var(--settings-rule);
+}
+
+.mqds-calendar.mentor-config-calendar :is(.mqds-calendar-views, .mqds-calendar-days) > button[aria-pressed] {
+  --mentor-calendar-fill: color-mix(in srgb, var(--mqds-surface) 55%, transparent);
+  --mentor-calendar-hover: color-mix(in srgb, var(--mqds-accent) 13%, var(--mqds-surface));
+  --mentor-calendar-edge: color-mix(in srgb, var(--mqds-accent) 13%, transparent);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--mqds-ivory) 13%, transparent), transparent 72%),
+    var(--mentor-calendar-fill);
+  box-shadow:
+    inset 0 0 0 1px var(--mentor-calendar-edge),
+    inset 0 1px color-mix(in srgb, var(--mqds-ivory) 16%, transparent);
+  backdrop-filter: blur(4px);
+  transition: background-color var(--mqds-motion-fast) ease-out, translate var(--mqds-motion-fast) var(--mqds-ease-out);
+}
+
+.mqds-calendar.mentor-config-calendar :is(.mqds-calendar-views, .mqds-calendar-days) > button[aria-pressed="true"] {
+  --mentor-calendar-fill: var(--mqds-calendar-selected);
+  --mentor-calendar-hover: color-mix(in srgb, var(--mqds-calendar-selected) 90%, var(--mqds-ivory));
+  --mentor-calendar-edge: color-mix(in srgb, var(--mqds-ivory) 28%, transparent);
+  color: var(--mqds-calendar-selected-text);
+}
+
+.mqds-calendar.mentor-config-calendar .mqds-calendar-days > button[aria-current="date"][aria-pressed="false"] {
+  --mentor-calendar-edge: var(--mqds-accent);
+}
+
+@media (hover: hover) {
+  .mqds-calendar.mentor-config-calendar :is(.mqds-calendar-views, .mqds-calendar-days) > button[aria-pressed]:hover {
+    background-color: var(--mentor-calendar-hover);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mqds-calendar.mentor-config-calendar :is(.mqds-calendar-views, .mqds-calendar-days) > button[aria-pressed]:hover {
+    translate: 0 -1px;
+  }
+
+  .mqds-calendar.mentor-config-calendar :is(.mqds-calendar-views, .mqds-calendar-days) > button[aria-pressed]:active {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mqds-calendar.mentor-config-calendar :is(.mqds-calendar-views, .mqds-calendar-days) > button[aria-pressed] {
+    transition: none;
+  }
+}
+
+.mentor-config-calendar .mqds-calendar-arrows button {
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  font-size: 1.5rem;
+}
+
+.mentor-config-loading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mqds-space-md);
+  padding-block: var(--settings-inset);
+  border-block-start: 1px solid var(--settings-rule);
+}
+
+@media (max-width: 48rem) {
+  .settings-profile-grid.mentor-config-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 25rem) {
+  .mentor-config-availability-copy svg { display: none; }
+  .mentor-config-availability-copy p { font-size: var(--mqds-font-small); }
 }
