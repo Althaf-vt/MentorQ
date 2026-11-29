@@ -191,13 +191,6 @@ export const Navbar: React.FC = () => {
         onNotifications={() => setNotifOpen((prev) => !prev)}
         onProfile={() => setProfileOpen(true)}
         initials={initials}
-        profileLabel={
-          user.role === 'MENTOR'
-            ? 'Mentor profile'
-            : user.role === 'ADMIN'
-              ? 'Admin profile'
-              : 'Student profile'
-        }
         homeHref={getDashboardPath()}
         hidden={isLiveSession}
       />
@@ -210,14 +203,6 @@ export const Navbar: React.FC = () => {
         variant="ticket"
         glass
         className="student-profile-dialog"
-        ticketHeader={{
-          label:
-            user.role === 'MENTOR'
-              ? 'Mentor profile'
-              : user.role === 'ADMIN'
-                ? 'Administrator'
-                : 'Student profile',
-        }}
         title={user.fullName || 'MentorQ Account'}
         description={user.email}
         actions={
