@@ -431,7 +431,6 @@
 .settings-detail-rows dt { font-weight: var(--mqds-weight-semibold); }
 .settings-detail-rows dd { overflow-wrap: anywhere; }
 .settings-detail-rows a { color: var(--mqds-accent); }
-.settings-empty { color: var(--mqds-muted); }
 .settings-bio { white-space: pre-wrap; }
 
 .settings-fields {
@@ -441,7 +440,7 @@
 }
 
 .settings-edit-email { overflow-wrap: anywhere; }
-.settings-edit-email span { margin-inline-end: .5rem; font-weight: var(--mqds-weight-semibold); }
+.settings-edit-email > span:first-child { margin-inline-end: .5rem; font-weight: var(--mqds-weight-semibold); }
 
 .settings-profile-actions {
   display: flex;

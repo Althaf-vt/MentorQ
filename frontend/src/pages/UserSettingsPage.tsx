@@ -279,7 +279,7 @@ export function UserSettingsPage() {
             {editing ? (
               <div className="settings-fields">
                 <Input label="Name" autoComplete="name" readOnly={isSaving} {...register('fullName')} error={errors.fullName?.message} />
-                <p className="settings-edit-email"><span>Email</span> {currentUser?.email || 'Unavailable'}</p>
+                <p className="settings-edit-email"><span>Email</span> {currentUser?.email || <span className="mqds-empty-value">Unavailable</span>}</p>
                 <Textarea
                   label="Bio"
                   placeholder="Share your interests and what you’re learning."
@@ -291,8 +291,8 @@ export function UserSettingsPage() {
             ) : (
               <dl className="settings-detail-rows">
                 <div><dt>Name</dt><dd>{fullName}</dd></div>
-                <div><dt>Email</dt><dd>{currentUser?.email || <span className="settings-empty">Unavailable</span>}</dd></div>
-                <div><dt>Bio</dt><dd className="settings-bio">{currentUser?.bio || <span className="settings-empty">No bio added</span>}</dd></div>
+                <div><dt>Email</dt><dd>{currentUser?.email || <span className="mqds-empty-value">Unavailable</span>}</dd></div>
+                <div><dt>Bio</dt><dd className="settings-bio">{currentUser?.bio || <span className="mqds-empty-value">No bio added</span>}</dd></div>
               </dl>
             )}
           </section>
@@ -327,7 +327,7 @@ export function UserSettingsPage() {
                           <a href={url.trim()} target="_blank" rel="noreferrer">
                             {url.trim().replace(/^https:\/\/(www\.)?/, '')}
                           </a>
-                        ) : <span className="settings-empty">No link added</span>}
+                        ) : <span className="mqds-empty-value">No link added</span>}
                       </dd>
                     </div>
                   )
