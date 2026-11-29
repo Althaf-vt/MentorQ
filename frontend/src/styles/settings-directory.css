@@ -36,7 +36,6 @@
   --mentor-glass-base: color-mix(in srgb, var(--mqds-surface) 72%, transparent);
   --mentor-glass-tint: 25%;
   --mentor-glass-rim: color-mix(in srgb, var(--mqds-ivory) 68%, transparent);
-  --mentor-glass-sheen: color-mix(in srgb, var(--mqds-lilac) 20%, transparent);
   height: 100%;
   border-color: color-mix(in srgb, var(--mqds-accent) 22%, transparent);
   background:
@@ -54,11 +53,10 @@
   --mentor-glass-base: color-mix(in srgb, var(--mqds-canvas) 66%, transparent);
   --mentor-glass-tint: 17%;
   --mentor-glass-rim: color-mix(in srgb, var(--mqds-lilac) 30%, transparent);
-  --mentor-glass-sheen: color-mix(in srgb, var(--mqds-lilac) 17%, transparent);
 }
 
 .mqds-card.mentor-directory-card[data-variant="glass"]::after {
-  background: linear-gradient(116deg, transparent 20%, var(--mentor-glass-sheen) 48%, transparent 66%);
+  content: none;
 }
 
 .mqds-card.mentor-directory-card[data-variant="glass"][data-interactive="true"]:is(:hover, :focus-within) {
