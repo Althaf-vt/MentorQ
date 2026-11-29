@@ -208,6 +208,7 @@ export const Navbar: React.FC = () => {
         open={profileOpen}
         onOpenChange={setProfileOpen}
         variant="ticket"
+        glass
         className="student-profile-dialog"
         ticketHeader={{
           label:
@@ -247,13 +248,13 @@ export const Navbar: React.FC = () => {
         <dl className="student-profile-summary">
           <div>
             <dt>Account Role</dt>
-            <dd style={{ fontSize: '1.1rem', textTransform: 'capitalize' }}>
+            <dd>
               {user.role.toLowerCase()}
             </dd>
           </div>
           <div>
             <dt>Theme Mode</dt>
-            <dd style={{ fontSize: '1.1rem', textTransform: 'capitalize' }}>
+            <dd>
               {theme}
             </dd>
           </div>

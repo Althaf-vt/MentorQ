@@ -6,8 +6,6 @@ import {
   Modal,
   Textarea,
   cardTiltHandlers,
-  darkTheme,
-  lightTheme,
 } from '@/design-system'
 
 export interface SessionMessageItem {
@@ -93,9 +91,10 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
   }
 
   return (
-    <div data-mqds={lightTheme}>
+    <>
       <Modal
         variant="ticket"
+        glass
         className="session-detail"
         open={true}
         onOpenChange={(open) => {
@@ -223,7 +222,7 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
               })}
             </div>
           ) : (
-            <div className="live-thread" data-mqds={darkTheme}>
+            <div className="live-thread">
               <EmptyState compact title="No messages in this session." />
             </div>
           )}
@@ -275,6 +274,7 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
               <Textarea
                 id="session-comment"
                 label="Comment (optional)"
+                className="mqds-overlay-composer"
                 maxLength={500}
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
@@ -294,7 +294,7 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
           </div>
         </section>
       </Modal>
-    </div>
+    </>
   )
 }
 
