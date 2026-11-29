@@ -12,6 +12,7 @@
 
 @theme inline {
   --font-sans: var(--mqds-font);
+  --font-mono: var(--mqds-font);
   --font-headline: var(--mqds-font);
   --font-display: var(--mqds-font);
   --font-body: var(--mqds-font);
@@ -70,7 +71,6 @@
 :root {
   --sans: var(--mqds-font);
   --heading: var(--mqds-font);
-  --mono: ui-monospace, Consolas, monospace;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;

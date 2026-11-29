@@ -46,7 +46,7 @@
   --mqds-field-paper-border: #9e8972;
   --mqds-muted-ink: #5e526c;
   --mqds-border-subtle: color-mix(in srgb, var(--mqds-muted) 22%, transparent);
-  --mqds-font-mono: ui-monospace, Consolas, monospace;
+  --mqds-font-mono: var(--mqds-font);
   --mqds-font-small: .875rem;
   --mqds-font-title: clamp(1.65rem, 5vw, 2.5rem);
   --mqds-space-xs: 4px;

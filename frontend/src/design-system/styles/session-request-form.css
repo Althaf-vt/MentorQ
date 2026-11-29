@@ -111,7 +111,7 @@ dialog.request-dialog[data-variant="ivory"] .sheet .submit-request:not(:disabled
 @media (max-width: 365px) {
   .request-dialog .sheet form { grid-template-columns: 1fr; gap: 12px; }
 }
-.request-dialog .sheet { font-family: var(--mqds-font, Inter), "Segoe UI", sans-serif; }
+.request-dialog .sheet { font-family: var(--mqds-font); }
 .request-dialog .sheet form > label { display: grid; font-weight: 650; }
 .request-dialog .sheet :is(input, select) { width: 100%; box-sizing: border-box; }
 .request-dialog .spring-symbol { display: grid; place-items: center; font-weight: 750; }

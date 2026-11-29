@@ -212,7 +212,7 @@
   transition: transform .23s ease, box-shadow .23s ease;
   cursor: pointer;
 }
-.mqds-file-format { font: 700 .69rem/1.2 ui-monospace, monospace; }
+.mqds-file-format { font: 700 .69rem/1.2 var(--mqds-font); }
 .mqds-file strong { font-size: .88rem; line-height: 1.2; overflow-wrap: anywhere; }
 .mqds-folder-files li:only-child .mqds-file { min-height: 122px; }
 .mqds-file-arrow { justify-self: end; width: 25px; height: 25px; }
