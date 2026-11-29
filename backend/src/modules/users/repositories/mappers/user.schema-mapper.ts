@@ -21,6 +21,7 @@ export class UserSchemaMapper {
       isVerified: doc.is_verified,
       is_verified: doc.is_verified,
       avatarUrl: doc.avatar_url,
+      bio: doc.bio,
       socialLinks: doc.social_links,
       isOnline: doc.is_online ?? false,
       favoriteMentors,

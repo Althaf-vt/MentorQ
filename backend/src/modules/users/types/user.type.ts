@@ -17,6 +17,7 @@ export interface CreateUserInput {
 
 export interface UpdateUserProfileInput {
   fullName?: string;
+  bio?: string;
   socialLinks?: SocialLinks;
 }
 
@@ -29,6 +30,7 @@ export interface UserModel {
   status: string;
   isVerified: boolean;
   avatarUrl?: string;
+  bio?: string;
   socialLinks?: SocialLinks;
   isOnline: boolean;
   favoriteMentors: (string | UserModel)[];
@@ -60,6 +62,7 @@ export interface UserResponseDto {
   status: string;
   isVerified: boolean;
   avatarUrl?: string;
+  bio?: string;
   socialLinks?: SocialLinks;
   isOnline: boolean;
 }

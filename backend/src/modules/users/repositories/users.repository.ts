@@ -53,6 +53,9 @@ export class UsersRepository implements IUsersRepository {
     if (input.fullName !== undefined) {
       updateOps.full_name = input.fullName;
     }
+    if (input.bio !== undefined) {
+      updateOps.bio = input.bio;
+    }
     if (input.socialLinks !== undefined) {
       updateOps.social_links = input.socialLinks;
     }
