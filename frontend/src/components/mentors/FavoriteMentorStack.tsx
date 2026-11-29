@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react'
-import { Button, EmptyState, Modal, darkTheme, cardTiltHandlers } from '@/design-system'
+import { Button, EmptyState, Modal, cardTiltHandlers } from '@/design-system'
 import { getMentorPrintTheme } from '@/components/preview/MentorPrints'
 
 const TILTS = [-12, 7, -4, -8, 11, -9, 6, -5, 10, -7]
@@ -79,20 +79,11 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
   }
 
   return (
-    <div
-      className={`favorites-container ${className}`}
-      data-mqds={darkTheme}
-      style={{
-        background: 'var(--mqds-navy)',
-        border: '1px solid #c8aff74d',
-        borderRadius: 20,
-        color: '#f4f7f2',
-      }}
-    >
+    <div className={`favorites-container ${className}`}>
       <div className="favorites-content">
         <div className="favorites-header">
           <h2 id="favorites-title">Favorite mentors</h2>
-          <span style={{ fontSize: '0.85rem', color: '#cbc6df', fontVariantNumeric: 'tabular-nums' }}>
+          <span className="favorites-count">
             {saved.length} saved
           </span>
         </div>
