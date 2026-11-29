@@ -221,7 +221,16 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   white-space: nowrap;
 }
 .lean-ticket-card .mqds-card-actions { margin: 7px 0 0 42px; }
-.lean-ticket-card .mqds-ticket-action { min-height: 34px; padding: 5px 9px; font-size: .8rem; }
+.lean-ticket-card .mqds-ticket-action {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: .8rem;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  -webkit-clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  border: 0;
+  border-radius: 0;
+  filter: drop-shadow(0 3px 6px rgba(32, 29, 53, 0.25));
+}
 .lean-ticket-card > .mqds-card-stub {
   display: grid;
   align-content: center;
@@ -230,13 +239,15 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   padding: 10px;
   text-align: center;
 }
+.lean-ticket-card > .mqds-card-stub::before { display: none !important; }
 .lean-ticket-card .lean-stub-number {
   font: 800 1.45rem/1 var(--mqds-font-mono);
   letter-spacing: var(--mqds-letter-spacing);
   font-variant-numeric: tabular-nums;
+  color: #120e24;
 }
-.lean-ticket-card .lean-stub-label { font: 700 .75rem/1.2 var(--mqds-font); }
-.lean-ticket-card .lean-stub-meta { font: 600 .68rem/1.25 var(--mqds-font-mono); }
+.lean-ticket-card .lean-stub-label { font: 700 .75rem/1.2 var(--mqds-font); color: #120e24; }
+.lean-ticket-card .lean-stub-meta { font: 600 .68rem/1.25 var(--mqds-font-mono); color: #453e5b; }
 @media (max-width: 640px) {
   .mqds-card.lean-ticket-card[data-stub="true"] { grid-template-columns: minmax(0, 1fr) 92px; }
   .lean-ticket-card > .mqds-card-body { padding: 10px 14px; }
@@ -249,10 +260,7 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
 }
 @media (max-width: 400px) {
   .lean-ticket-card > .mqds-card-stub::before {
-    inset: 0 auto 0 -5px;
-    width: 10px;
-    height: auto;
-    background-size: 10px 16px;
+    display: none !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -269,10 +277,7 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
 }
 @media (max-width: 400px) {
   .dashboard-request-ticket > .mqds-card-stub::before {
-    inset: 0 auto 0 -5px;
-    width: 10px;
-    height: auto;
-    background-size: 10px 16px;
+    display: none !important;
   }
 }
 
