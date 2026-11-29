@@ -31,7 +31,10 @@
   padding: 8px 14px;
   border: 1px solid transparent;
   border-radius: var(--mqds-radius-control);
-  background: var(--mqds-primary);
+  background-color: var(--mqds-primary);
+  background-image: linear-gradient(155deg, #fff3, transparent 72%);
+  box-shadow: inset 0 1px #fff3;
+  backdrop-filter: blur(6px) saturate(120%);
   color: #fff;
   font-size: var(--mqds-font-small);
   font-weight: var(--mqds-weight-medium);
@@ -40,27 +43,27 @@
   transition: background-color var(--mqds-motion-fast), color var(--mqds-motion-fast), transform var(--mqds-motion-fast) var(--mqds-ease-out);
 }
 .mqds-button[data-variant="primary"] { clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
-.mqds-button[data-variant="primary"]:hover { background: var(--mqds-primary-hover); }
-.mqds-button[data-variant="secondary"] { background: transparent; color: var(--mqds-text); border-color: var(--mqds-border); }
-.mqds-button[data-variant="secondary"]:hover, .mqds-button[data-variant="text"]:hover { background: var(--mqds-hover); }
-.mqds-button[data-variant="danger"] { background: var(--mqds-danger); color: #fff; }
-.mqds-button[data-variant="danger"]:hover { background: var(--mqds-danger-hover); }
+.mqds-button[data-variant="primary"]:hover { background-color: var(--mqds-primary-hover); }
+.mqds-button[data-variant="secondary"] { background-color: transparent; color: var(--mqds-text); border-color: var(--mqds-border); }
+.mqds-button[data-variant="secondary"]:hover, .mqds-button[data-variant="text"]:hover { background-color: var(--mqds-hover); }
+.mqds-button[data-variant="danger"] { background-color: var(--mqds-danger); color: #fff; }
+.mqds-button[data-variant="danger"]:hover { background-color: var(--mqds-danger-hover); }
 .mqds-button[data-variant="danger-subtle"] {
   border: 0;
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
-  background: var(--mqds-warning-surface);
+  background-color: var(--mqds-warning-surface);
   color: var(--mqds-danger-hover);
   box-shadow: inset 0 0 0 1px var(--mqds-danger-border);
 }
 @media (hover: hover) {
   .mqds-button[data-variant="danger-subtle"]:hover:not(:disabled) {
-    background: var(--mqds-danger);
+    background-color: var(--mqds-danger);
     color: var(--mqds-ivory);
     box-shadow: none;
   }
 }
 .mqds-button[data-variant="danger-subtle"]:focus-visible { outline-color: currentColor; outline-offset: -4px; }
-.mqds-button[data-variant="text"] { background: transparent; color: var(--mqds-text); text-decoration: underline; text-underline-offset: 3px; }
+.mqds-button[data-variant="text"] { background-color: transparent; color: var(--mqds-text); text-decoration: underline; text-underline-offset: 3px; }
 .mqds-button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
 .mqds-button:disabled { opacity: .56; cursor: default; }
 .mqds-button:focus-visible, .mqds-control:focus-visible, .mqds-checkbox input:focus-visible, .mqds-modal-close:focus-visible {

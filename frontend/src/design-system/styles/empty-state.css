@@ -4,10 +4,14 @@
   gap: var(--mqds-space-md);
   min-width: 0;
   padding: var(--mqds-space-lg);
-  border: 1px dashed var(--mqds-border);
-  border-inline-start: 3px solid var(--mqds-focus);
+  border: 1px solid var(--mqds-border-subtle);
+  border-inline-start: 3px solid color-mix(in srgb, var(--mqds-focus) 55%, transparent);
   border-radius: var(--mqds-radius-control);
-  background: var(--mqds-hover);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--mqds-lilac) 12%, transparent), transparent 72%),
+    color-mix(in srgb, var(--mqds-hover) 62%, transparent);
+  box-shadow: inset 0 1px #fff2;
+  backdrop-filter: blur(10px) saturate(120%);
   color: var(--mqds-text);
   font-family: var(--mqds-font);
 }
