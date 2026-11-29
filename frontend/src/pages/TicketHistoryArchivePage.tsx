@@ -267,6 +267,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
           <Table
             caption="Ticket history"
             hideHeaders
+            inheritTheme
             className="dashboard-history-table"
           >
             <thead>
