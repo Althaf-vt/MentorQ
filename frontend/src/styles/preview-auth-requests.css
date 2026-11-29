@@ -131,6 +131,56 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
 .dashboard-request-ticket .stub::before { display: none; }
 .dashboard-ticket-action { display: flex; align-items: center; min-height: 36px; }
 
+.student-dashboard-hero .hero-request {
+  background-image: linear-gradient(155deg, #fff3, transparent 68%);
+  background-color: color-mix(in srgb, var(--mqds-primary) 94%, transparent);
+  box-shadow: inset 0 1px #fff5, inset 0 -1px #fff2;
+  backdrop-filter: blur(8px) saturate(125%);
+}
+
+.student-request-filters > button {
+  --student-request-pill-fill: color-mix(in srgb, var(--mqds-hover) 72%, transparent);
+  padding: 4px 11px;
+  border: 1px solid var(--mqds-border-subtle);
+  border-radius: var(--mqds-radius-pill);
+  background: linear-gradient(155deg, #fff3, transparent 72%), var(--student-request-pill-fill);
+  box-shadow: inset 0 1px #fff3;
+  backdrop-filter: blur(6px) saturate(120%);
+  color: var(--mqds-text);
+  font: 600 .75rem/1.5 var(--mqds-font-mono);
+  cursor: pointer;
+  transition: background-color var(--mqds-motion-fast) ease-out;
+}
+
+.student-request-filters > button[aria-pressed="true"] {
+  --student-request-pill-fill: color-mix(in srgb, var(--mqds-primary) 94%, transparent);
+  border-color: color-mix(in srgb, var(--mqds-primary) 65%, transparent);
+  color: #fff;
+}
+
+.student-request-filters > button > span {
+  color: inherit;
+}
+
+.student-request-filters > .student-request-refresh {
+  --student-request-pill-fill: color-mix(in srgb, var(--mqds-surface) 48%, transparent);
+  color: var(--mqds-accent);
+}
+
+@media (hover: hover) {
+  .student-dashboard-hero .hero-request:hover,
+  .student-request-filters > button[aria-pressed="true"]:hover {
+    background-color: var(--mqds-primary-hover);
+  }
+  .student-request-filters > button:is([aria-pressed="false"], .student-request-refresh):hover {
+    background-color: var(--mqds-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-request-filters > button { transition: none; }
+}
+
 .dashboard-ticket-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

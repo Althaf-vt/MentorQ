@@ -217,41 +217,21 @@ export const StudentDashboardPage: React.FC = () => {
 
       {/* ── Request filters ──────────────────────────────────────── */}
       <div className="sectionTitle">
-        <div className="ms-auto flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Request filters">
+        <div className="student-request-filters ms-auto flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Request filters">
             {FILTER_LABELS.map(({ key, label }) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => handleFilterChange(key)}
-                className="cursor-pointer transition-colors"
-                style={{
-                  padding: '4px 11px',
-                  borderRadius: 20,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  fontFamily: 'var(--mqds-font-mono)',
-                  border: statusFilter === key ? 'none' : '1px solid var(--mqds-border-subtle)',
-                  background: statusFilter === key ? 'var(--mqds-primary)' : 'var(--mqds-hover)',
-                  color: statusFilter === key ? '#fff' : 'var(--mqds-muted)',
-                }}
+                aria-pressed={statusFilter === key}
               >
-                {label} <span style={{ opacity: 0.7 }}>{filterCount[key]}</span>
+                {label} <span>{filterCount[key]}</span>
               </button>
             ))}
             <button
               type="button"
               onClick={() => refetch()}
-              className="cursor-pointer"
-              style={{
-                padding: '4px 11px',
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                fontFamily: 'var(--mqds-font-mono)',
-                border: '1px solid var(--mqds-border-subtle)',
-                background: 'transparent',
-                color: 'var(--mqds-accent)',
-              }}
+              className="student-request-refresh"
             >
               ↻ Refresh
             </button>
