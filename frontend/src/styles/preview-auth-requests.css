@@ -206,7 +206,7 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   margin-top: 8px;
 }
 
-/* Queue and history tickets share the design system's paper and perforated stub. */
+/* Dashboard tickets keep the design system's perforated stub in both themes. */
 .mqds-card.lean-ticket-card[data-stub="true"] {
   grid-template-columns: minmax(0, 1fr) 104px;
   min-height: 88px;
@@ -275,6 +275,31 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   color: var(--mqds-muted-ink);
   font: 600 .68rem/1.2 var(--mqds-font-mono);
   white-space: nowrap;
+}
+:where([data-mqds="dark"]) .mqds-card.lean-ticket-card[data-variant="ticket"] {
+  background: var(--mqds-dark-card-glass);
+  border-color: color-mix(in srgb, var(--mqds-accent) 22%, transparent);
+  box-shadow: inset 0 1px var(--mqds-dark-card-glass-rim);
+}
+:where([data-mqds="dark"]) .lean-ticket-card .lean-ticket-topic {
+  color: var(--mqds-text);
+}
+:where([data-mqds="dark"]) .lean-ticket-card :is(.lean-ticket-meta, .lean-ticket-tags),
+:where([data-mqds="dark"]) .mqds-card.lean-ticket-card .mqds-card-body .lean-ticket-description {
+  color: var(--mqds-muted);
+}
+:where([data-mqds="dark"]) .lean-ticket-tags .mqds-badge {
+  background: color-mix(in srgb, var(--mqds-accent) 16%, transparent);
+  color: var(--mqds-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where([data-mqds="dark"]) .mqds-card.lean-ticket-card[data-variant="ticket"][data-interactive="true"]:is(:hover, :focus-within) {
+    border-color: color-mix(in srgb, var(--mqds-accent) 50%, transparent);
+    box-shadow:
+      inset 0 1px var(--mqds-dark-card-glass-rim),
+      inset 0 -1px var(--mqds-dark-card-glass-rim),
+      0 10px 24px #120d2b24;
+  }
 }
 .lean-ticket-card .mqds-card-actions { margin: 7px 0 0 42px; }
 .lean-ticket-card .mqds-ticket-action {

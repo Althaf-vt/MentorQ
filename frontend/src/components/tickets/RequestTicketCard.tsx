@@ -4,7 +4,6 @@ import {
   Badge,
   Card,
   TicketAction,
-  lightTheme,
 } from '@/design-system'
 
 export interface RequestTicketCardProps {
@@ -71,7 +70,6 @@ export const RequestTicketCard: React.FC<RequestTicketCardProps> = ({
       className={['lean-ticket-card', className].filter(Boolean).join(' ')}
       variant="ticket"
       interactive
-      data-mqds={lightTheme}
       actions={<TicketAction onClick={handleAction}>{effectiveActionLabel}</TicketAction>}
       stub={
         <>
