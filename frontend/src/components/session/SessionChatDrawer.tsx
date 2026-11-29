@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { AnimatedTextField, darkTheme } from '@/design-system'
+import { AnimatedTextField, EmptyState, darkTheme } from '@/design-system'
 import type { Message } from '@/types/operational.types'
 
 export interface SessionChatDrawerProps {
@@ -100,9 +100,11 @@ export const SessionChatDrawer: React.FC<SessionChatDrawerProps> = ({
         tabIndex={0}
       >
         {messages.length === 0 ? (
-          <p style={{ color: '#d5d0e8', margin: 0, fontSize: '0.85rem' }}>
-            No messages yet. Send a note or choose a quick suggestion below to collaborate.
-          </p>
+          <EmptyState
+            compact
+            title="No messages yet"
+            description="Send a note or choose a quick suggestion below to collaborate."
+          />
         ) : (
           messages.map((m) => {
             const isStudent =

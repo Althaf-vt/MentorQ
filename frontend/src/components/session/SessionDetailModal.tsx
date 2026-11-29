@@ -2,9 +2,11 @@ import React, { useRef, useState } from 'react'
 import {
   Badge,
   Button,
+  EmptyState,
   Modal,
   Textarea,
   cardTiltHandlers,
+  darkTheme,
   lightTheme,
 } from '@/design-system'
 
@@ -221,7 +223,9 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
               })}
             </div>
           ) : (
-            <p>No messages in this session.</p>
+            <div className="live-thread" data-mqds={darkTheme}>
+              <EmptyState compact title="No messages in this session." />
+            </div>
           )}
         </section>
 

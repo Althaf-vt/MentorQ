@@ -383,7 +383,6 @@ dialog.mqds-modal.session-detail { width: min(620px, 94vw); }
 .session-archive .live-chat-header span { color: #ded0fa; font: 600 .72rem/1.4 var(--mqds-font-mono); }
 .session-archive .live-thread { max-height: min(230px, 33dvh); }
 .session-archive .live-thread:focus-visible { outline: 2px solid var(--mqds-lilac); outline-offset: -3px; }
-.session-archive > p { padding: 12px 16px; margin: 0; }
 .session-feedback {
   padding: 14px;
   border: 1px solid #dacbe7;
