@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react'
+import { ArrowRight } from 'lucide-react'
 import { Button, EmptyState, Modal, cardTiltHandlers } from '@/design-system'
 import { getMentorPrintTheme } from '@/components/preview/MentorPrints'
 
@@ -96,7 +97,7 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
               aria-label="Saved mentor cards"
               role="group"
               onPointerMove={(event) => {
-                if (event.pointerType !== 'mouse' || event.buttons || (event.target as HTMLElement).closest('.favorite-card-remove')) return
+                if (event.pointerType !== 'mouse' || event.buttons || (event.target as Element).closest('.favorite-card-action')) return
                 const card = (event.target as HTMLElement).closest('[data-favorite-mentor]') as HTMLElement | null
                 if (card && card.dataset.favoriteMentor) {
                   setPointedId(card.dataset.favoriteMentor)
@@ -118,7 +119,7 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
                     data-favorite-mentor={item.id}
                     data-active={isActive}
                     onPointerMove={(event) => {
-                      if (!event.buttons && !(event.target as HTMLElement).closest('.favorite-card-remove')) {
+                      if (!event.buttons && !(event.target as Element).closest('.favorite-card-action')) {
                         cardTiltHandlers.onPointerMove(event)
                       }
                     }}
@@ -157,7 +158,7 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
                         </button>
 
                         <button
-                          className="favorite-card-remove"
+                          className="favorite-card-action favorite-card-remove"
                           type="button"
                           aria-label={`Remove ${item.name} from favorites`}
                           title={`Remove ${item.name}`}
@@ -170,6 +171,17 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
                             <path d="M12 21.2 3.6 13C-1.3 8.3 5.8 1 10.6 5.7L12 7l1.4-1.3C18.2 1 25.3 8.3 20.4 13Z" />
                           </svg>
                         </button>
+                        {onRequest && (
+                          <button
+                            className="favorite-card-action favorite-card-request"
+                            type="button"
+                            aria-label="Request a session"
+                            title="Request a session"
+                            onClick={() => onRequest(item.id)}
+                          >
+                            <ArrowRight aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -179,33 +191,15 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
 
             <div className="favorite-details">
               {currentItem ? (
-                <>
-                  <p>
-                    <strong>{currentItem.name}</strong>
-                    <span>{currentItem.topic}</span>
-                  </p>
-                  <div className="favorite-actions">
-                    {onRequest && (
-                      <button
-                        type="button"
-                        className="cta"
-                        onClick={() => onRequest(currentItem.id)}
-                      >
-                        Request a session &rarr;
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="favorite-remove"
-                      onClick={() => setPendingRemoval(currentItem.mentor)}
-                    >
-                      Remove favorite
-                    </button>
-                  </div>
-                </>
+                <p>
+                  <strong>{currentItem.name}</strong>
+                  <span>{currentItem.topic}</span>
+                </p>
               ) : (
                 <p className="favorite-hint">
-                  Select a mentor to request a session, or use the heart to remove them.
+                  {onRequest
+                    ? 'Use the arrow to request a session or the heart to remove a favorite.'
+                    : 'Use the heart to remove a favorite.'}
                 </p>
               )}
             </div>
