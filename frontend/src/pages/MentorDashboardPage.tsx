@@ -295,19 +295,8 @@ export const MentorDashboardPage: React.FC = () => {
       {/* ── Hero ─────────────────────────────────────────────────── */}
       <section className="hero">
         <div>
-          <small>Mentor command center</small>
-          <h1>
-            {mentorName ? (
-              <>
-                {mentorName.split(' ')[0]}'s<br />
-                <span>triage queue.</span>
-              </>
-            ) : (
-              <>
-                Mentor<br />
-                <span>triage queue.</span>
-              </>
-            )}
+          <h1 className="preview-page-title">
+            Mentor <span>desk</span>
           </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
             <button

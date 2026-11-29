@@ -130,7 +130,7 @@ export function MentorConfigurationPage() {
   return (
     <main className="preview-main mentor-configuration-page font-body">
       <header className="user-settings-header">
-        <h1 className="preview-page-title">Mentor configuration</h1>
+        <h1 className="preview-page-title">Mentor <span>config</span></h1>
         <Link to="/mentor/settings" className="settings-mentor-link">
           <UserRound aria-hidden="true" />
           Profile settings
