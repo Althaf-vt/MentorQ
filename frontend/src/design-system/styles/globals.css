@@ -6,6 +6,7 @@
 @import './authentication-form.css';
 @import './session-request-form.css';
 @import './ticket-modal.css';
+@import './overlay-glass.css';
 @import './otp-input.css';
 @import './select.css';
 @import './table.css';
@@ -33,8 +34,8 @@
   border: 1px solid transparent;
   border-radius: var(--mqds-radius-control);
   background-color: var(--mqds-primary);
-  background-image: linear-gradient(155deg, #fff3, transparent 72%);
-  box-shadow: inset 0 1px #fff3;
+  background-image: var(--mqds-control-glass);
+  box-shadow: var(--mqds-control-glass-rim);
   backdrop-filter: blur(6px) saturate(120%);
   color: #fff;
   font-size: var(--mqds-font-small);

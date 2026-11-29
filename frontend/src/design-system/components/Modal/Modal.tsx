@@ -7,6 +7,7 @@ export type ModalProps = {
   title: string;
   description?: ReactNode;
   variant?: 'ivory' | 'lilac' | 'navy' | 'pine' | 'danger' | 'plum' | 'ticket';
+  glass?: boolean;
   className?: string;
   ticketHeader?: { leading?: ReactNode; label?: ReactNode };
   children?: ReactNode;
@@ -14,7 +15,7 @@ export type ModalProps = {
   dismissOnBackdrop?: boolean;
 };
 
-export function Modal({ open, onOpenChange, onAfterClose, title, description, variant = 'ivory',
+export function Modal({ open, onOpenChange, onAfterClose, title, description, variant = 'ivory', glass = false,
   className, ticketHeader, children, actions, dismissOnBackdrop = variant !== 'danger' }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -60,7 +61,7 @@ export function Modal({ open, onOpenChange, onAfterClose, title, description, va
   );
 
   return (
-    <dialog className={['mqds-modal', className].filter(Boolean).join(' ')} data-variant={variant === 'pine' ? 'navy' : variant} ref={dialog}
+    <dialog className={['mqds-modal', className].filter(Boolean).join(' ')} data-variant={variant === 'pine' ? 'navy' : variant} data-glass={glass || undefined} ref={dialog}
       aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
       onClose={event => {
         if (event.currentTarget.open) return;

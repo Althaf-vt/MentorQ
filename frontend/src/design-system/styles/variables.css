@@ -21,6 +21,8 @@
   --mqds-lilac: #c8aff7;
   --mqds-peach: #ffae8a;
   --mqds-navy: #272440;
+  --mqds-control-glass: linear-gradient(155deg, #fff3, transparent 72%);
+  --mqds-control-glass-rim: inset 0 1px #fff3;
   --mqds-card-glass-wash: linear-gradient(125deg,
     color-mix(in srgb, var(--mqds-surface) 18%, transparent),
     color-mix(in srgb, var(--mqds-surface) 55%, transparent) 72%);
