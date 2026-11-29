@@ -219,7 +219,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
         />
 
         {/* Filter pills */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="request-filter-pills flex items-center gap-1.5 flex-wrap" role="group" aria-label="Session history filters">
           {FILTER_OPTIONS.map(({ key, label }) => (
             <button
               key={key}
@@ -228,25 +228,9 @@ export const TicketHistoryArchivePage: React.FC = () => {
                 setStatus(key)
                 setPage(1)
               }}
-              className="cursor-pointer transition-colors"
-              style={{
-                padding: '4px 11px',
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                fontFamily: 'var(--mqds-font-mono)',
-                border:
-                  status === key
-                    ? 'none'
-                    : '1px solid var(--mqds-border-subtle)',
-                background:
-                  status === key
-                    ? 'var(--mqds-primary)'
-                    : 'var(--mqds-hover)',
-                color: status === key ? '#fff' : 'var(--mqds-muted)',
-              }}
+              aria-pressed={status === key}
             >
-              {label} <span style={{ opacity: 0.7 }}>{filterCounts[key]}</span>
+              {label} <span>{filterCounts[key]}</span>
             </button>
           ))}
         </div>

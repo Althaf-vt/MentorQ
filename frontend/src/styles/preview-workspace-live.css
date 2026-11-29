@@ -94,8 +94,8 @@ dialog.mqds-modal.mentor-workspace { width: min(820px, 94vw); }
   padding-top: 12px;
   border-top: 1px solid #dacbe7;
 }
-.triage-actions .mqds-button[data-variant="primary"] { background: #302153; color: #fff; }
-.triage-actions .mqds-button[data-variant="primary"]:hover { background: #4c337d; }
+.triage-actions .mqds-button[data-variant="primary"] { background-color: #302153; color: #fff; }
+.triage-actions .mqds-button[data-variant="primary"]:hover { background-color: #4c337d; }
 .triage-actions .triage-decline { margin-inline-start: auto; }
 
 .request-discussion {

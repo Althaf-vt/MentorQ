@@ -152,7 +152,6 @@ export const StudentDashboardPage: React.FC = () => {
   return (
     <main className="preview-main">
 
-      {/* ── Hero ─────────────────────────────────────────────────── */}
       <section className="hero student-dashboard-hero">
         <div>
           <h1 className="preview-page-title">
@@ -177,7 +176,6 @@ export const StudentDashboardPage: React.FC = () => {
         <MentorOrbit />
       </section>
 
-      {/* ── Live-ready session banner (ACTIVE ticket) ─────────────── */}
       {liveReadyTicket && liveReadyId && (
         <article
           className="ticket live-ready-ticket"
@@ -215,9 +213,8 @@ export const StudentDashboardPage: React.FC = () => {
         </article>
       )}
 
-      {/* ── Request filters ──────────────────────────────────────── */}
       <div className="sectionTitle">
-        <div className="student-request-filters ms-auto flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Request filters">
+        <div className="request-filter-pills ms-auto flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Request filters">
             {FILTER_LABELS.map(({ key, label }) => (
               <button
                 key={key}
@@ -238,7 +235,6 @@ export const StudentDashboardPage: React.FC = () => {
           </div>
       </div>
 
-      {/* ── Requests list ────────────────────────────────────────── */}
       {isLoading ? (
         <div className="dashboard-ticket-grid">
           {[1, 2, 3].map((i) => (
@@ -340,7 +336,6 @@ export const StudentDashboardPage: React.FC = () => {
         </>
       )}
 
-      {/* ── History link ─────────────────────────────────────────── */}
       {tickets.length > 0 && (
         <div style={{ marginTop: 32, textAlign: 'center' }}>
           <Link
@@ -353,7 +348,6 @@ export const StudentDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── Ticket Creation Modal ─────────────────────────────────── */}
       {modalOpen && (
         <TicketCreationModal
           isOpen={modalOpen}
@@ -365,7 +359,6 @@ export const StudentDashboardPage: React.FC = () => {
         />
       )}
 
-      {/* ── Live Mentor Invite Modal ──────────────────────────────── */}
       <Modal
         open={Boolean(inviteModalData)}
         onOpenChange={(open) => {
