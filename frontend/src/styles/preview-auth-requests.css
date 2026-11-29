@@ -160,6 +160,9 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   margin-bottom: 0;
   border-radius: 8px;
 }
+:where(:root[data-mqds="light"]) .student-request-grid > .lean-ticket-card[data-variant="ticket"] {
+  border-color: color-mix(in srgb, var(--mqds-muted) 16%, transparent);
+}
 .lean-ticket-card > .mqds-card-body {
   min-width: 0;
   padding: 10px 14px;

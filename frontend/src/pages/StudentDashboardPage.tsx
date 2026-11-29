@@ -289,7 +289,7 @@ export const StudentDashboardPage: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className="dashboard-ticket-grid">
+          <div className="dashboard-ticket-grid student-request-grid">
             {paginatedTickets.map((t) => {
               const rawId = t._id || (t as { id?: string }).id
               const ticketId = typeof rawId === 'string' ? rawId : (rawId ? String(rawId) : '')
