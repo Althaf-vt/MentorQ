@@ -184,7 +184,7 @@ export function UserSettingsPage() {
             className="settings-theme-switch"
             role="switch"
             aria-checked={dark}
-            onClick={toggleTheme}
+            onClick={event => toggleTheme(event.currentTarget)}
           >
             Dark mode
             <span className="settings-switch-track" aria-hidden="true">

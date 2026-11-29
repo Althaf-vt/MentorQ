@@ -12,7 +12,7 @@ export interface DockDestination {
 
 export interface NavigationDockProps {
   theme: 'light' | 'dark';
-  onToggleTheme: () => void;
+  onToggleTheme: (origin: HTMLButtonElement) => void;
   destinations: readonly DockDestination[];
   active: string;
   onNavigate?: (id: string, href: string) => void;
@@ -242,7 +242,7 @@ export function NavigationDock({
             <button
               type="button"
               className="dock-theme-btn"
-              onClick={onToggleTheme}
+              onClick={event => onToggleTheme(event.currentTarget)}
               aria-label={
                 theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
               }
