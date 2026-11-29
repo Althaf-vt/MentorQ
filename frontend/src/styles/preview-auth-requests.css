@@ -138,7 +138,8 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   backdrop-filter: blur(8px) saturate(125%);
 }
 
-.request-filter-pills > button {
+.request-filter-pills > button,
+.mentor-dashboard-availability {
   --request-filter-pill-fill: color-mix(in srgb, var(--mqds-hover) 72%, transparent);
   padding: 4px 11px;
   border: 1px solid var(--mqds-border-subtle);
@@ -162,9 +163,10 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   color: inherit;
 }
 
-.request-filter-pills > .student-request-refresh {
+.request-filter-pills > .request-refresh-pill {
   --request-filter-pill-fill: color-mix(in srgb, var(--mqds-surface) 48%, transparent);
   color: var(--mqds-accent);
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
@@ -172,13 +174,14 @@ dialog.mqds-modal.request-detail { width: min(550px, 94vw); }
   .request-filter-pills > button[aria-pressed="true"]:hover {
     background-color: var(--mqds-primary-hover);
   }
-  .request-filter-pills > button:is([aria-pressed="false"], .student-request-refresh):hover {
+  .request-filter-pills > button:is([aria-pressed="false"], .request-refresh-pill):hover {
     background-color: var(--mqds-hover);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .request-filter-pills > button { transition: none; }
+  .request-filter-pills > button,
+  .mentor-dashboard-availability { transition: none; }
 }
 
 .dashboard-ticket-grid {

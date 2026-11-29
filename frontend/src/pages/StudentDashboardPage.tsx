@@ -228,7 +228,7 @@ export const StudentDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => refetch()}
-              className="student-request-refresh"
+              className="request-refresh-pill"
             >
               ↻ Refresh
             </button>
