@@ -12,7 +12,6 @@ import {
   Modal,
   Skeleton,
   TicketAction,
-  lightTheme,
 } from '@/design-system'
 
 export const QueueTrackerPage: React.FC = () => {
@@ -49,7 +48,7 @@ export const QueueTrackerPage: React.FC = () => {
   // ── Loading ──────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <main className="preview-main" style={{ paddingTop: 40 }}>
+      <main className="preview-main queue-tracker-page">
         <Skeleton variant="ticket" label="Loading request details…" />
       </main>
     )
@@ -58,7 +57,7 @@ export const QueueTrackerPage: React.FC = () => {
   // ── Not found ────────────────────────────────────────────────────────────
   if (!ticket) {
     return (
-      <main className="preview-main" style={{ paddingTop: 40 }}>
+      <main className="preview-main queue-tracker-page">
         <EmptyState
           title="Request Not Found"
           description="This request could not be found or has already expired."
@@ -104,37 +103,24 @@ export const QueueTrackerPage: React.FC = () => {
     isCompleted ? 'complete' : isActive ? 'current' : 'upcoming'
 
   return (
-    <main className="preview-main" style={{ paddingTop: 40 }}>
+    <main className="preview-main queue-tracker-page">
 
       {/* ── Dashboard-ticket stub Card (perforated ticket preview) ──── */}
       <Card
-        data-mqds={lightTheme}
-        className="dashboard-request-ticket"
+        className="lean-ticket-card"
         variant="ticket"
         interactive
+        actions={
+          <TicketAction onClick={() => isActive ? navigate(`/focus/${currentTicketId}`) : undefined}>
+            {isQueued ? 'View queue' : isActive ? 'Join session' : 'View request'}
+          </TicketAction>
+        }
         stub={
-          <div
-            className="stub"
-            style={{
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              gap: 4,
-              padding: '16px 14px',
-            }}
-          >
-            <strong
-              style={{
-                fontSize: '1.5rem',
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                color: 'var(--mqds-ink)',
-              }}
-            >
+          <>
+            <strong className="lean-stub-number">
               {isQueued ? `#${pos}` : isCancelled ? '—' : isCompleted ? '✓' : '→'}
             </strong>
-            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--mqds-muted-ink)' }}>
+            <span className="lean-stub-label">
               {isQueued
                 ? 'in queue'
                 : isCancelled
@@ -144,46 +130,25 @@ export const QueueTrackerPage: React.FC = () => {
                 : 'session ready'}
             </span>
             {isQueued && (
-              <small style={{ fontSize: '0.72rem', color: 'var(--mqds-muted-ink)', marginTop: 2 }}>
-                ~{waitMinutes} min
-              </small>
+              <small className="lean-stub-meta">~{waitMinutes} min</small>
             )}
-          </div>
+          </>
         }
       >
         {/* Body: horizontal layout (stamp left, content right) */}
-        <div className="body">
-          <div className="stamp" aria-hidden="true">{'</>'}</div>
-          <div>
-            <small style={{ color: 'var(--mqds-muted-ink)', fontSize: '0.78rem' }}>
-              {ticket.requested_minutes || 15} min session
-            </small>
-            <h2
-              style={{
-                margin: '4px 0 8px',
-                fontSize: '1.1rem',
-                fontWeight: 700,
-                color: 'var(--mqds-ink)',
-              }}
-            >
-              {ticket.topic}
-            </h2>
-            <div className="dashboard-ticket-action">
-              <TicketAction
-                onClick={() =>
-                  isActive ? navigate(`/focus/${currentTicketId}`) : undefined
-                }
-              >
-                {isQueued ? 'View queue' : isActive ? 'Join session' : 'View request'}
-              </TicketAction>
+        <div className="lean-ticket-body">
+          <div className="lean-ticket-stamp" aria-hidden="true">{'</>'}</div>
+          <div className="lean-ticket-details">
+            <div className="lean-ticket-meta">
+              <span>{ticket.requested_minutes || 15} min session</span>
             </div>
+            <h2 className="lean-ticket-topic" title={ticket.topic}>{ticket.topic}</h2>
           </div>
         </div>
       </Card>
 
       {/* ── Detail card (request-detail-content laid out inline) ───── */}
       <Card
-        data-mqds={lightTheme}
         variant="paper"
         className="request-detail"
         style={{ marginTop: 20 }}
@@ -197,7 +162,7 @@ export const QueueTrackerPage: React.FC = () => {
             gap: 12,
             marginBottom: 16,
             paddingBottom: 16,
-            borderBottom: '1px solid #dacbe7',
+            borderBottom: '1px solid var(--request-detail-divider)',
           }}
         >
           <div>
@@ -205,7 +170,7 @@ export const QueueTrackerPage: React.FC = () => {
               style={{
                 margin: '0 0 4px',
                 fontSize: '0.78rem',
-                color: 'var(--mqds-muted-ink)',
+                color: 'var(--mqds-muted)',
                 fontFamily: 'var(--mqds-font-mono)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
@@ -218,7 +183,7 @@ export const QueueTrackerPage: React.FC = () => {
                 margin: 0,
                 fontSize: 'clamp(1.1rem, 3vw, 1.4rem)',
                 fontWeight: 700,
-                color: 'var(--mqds-ink)',
+                color: 'var(--mqds-text)',
               }}
             >
               {ticket.topic}
@@ -291,9 +256,9 @@ export const QueueTrackerPage: React.FC = () => {
             <div
               style={{
                 padding: '14px 16px',
-                border: '1px solid #dacbe7',
+                border: '1px solid var(--request-detail-divider)',
                 borderRadius: 8,
-                background: '#f1e8f6',
+                background: 'var(--mqds-hover)',
               }}
             >
               <p
@@ -301,7 +266,7 @@ export const QueueTrackerPage: React.FC = () => {
                   margin: '0 0 6px',
                   fontSize: '0.78rem',
                   fontWeight: 650,
-                  color: 'var(--mqds-muted-ink)',
+                  color: 'var(--mqds-muted)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                 }}
@@ -313,7 +278,7 @@ export const QueueTrackerPage: React.FC = () => {
                   margin: 0,
                   fontSize: '0.9rem',
                   lineHeight: 1.5,
-                  color: 'var(--mqds-ink)',
+                  color: 'var(--mqds-text)',
                   whiteSpace: 'pre-wrap',
                 }}
               >
@@ -383,7 +348,7 @@ export const QueueTrackerPage: React.FC = () => {
             gap: 12,
             marginTop: 20,
             paddingTop: 16,
-            borderTop: '1px solid #dacbe7',
+            borderTop: '1px solid var(--request-detail-divider)',
             flexWrap: 'wrap',
           }}
         >
