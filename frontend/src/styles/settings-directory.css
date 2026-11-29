@@ -266,16 +266,19 @@
 }
 
 .settings-person {
-  gap: clamp(.5rem, 2vw, 1.5rem);
+  gap: clamp(.75rem, 1.5vw, 1.125rem);
   padding: var(--settings-inset);
   padding-inline-end: 0;
 }
 
-.settings-photo-actions { flex: none; }
+.settings-photo-actions {
+  position: relative;
+  flex: none;
+  margin-block-end: .5rem;
+}
 
 .settings-photo-actions .mqds-avatar[data-size="lg"] {
   inline-size: clamp(2.75rem, 5.2vw, 3.75rem);
-  margin-inline-end: clamp(.25rem, 1vw, .625rem);
   background: var(--mqds-primary);
   border-color: color-mix(in srgb, var(--mqds-lilac) 55%, var(--mqds-primary));
   color: var(--mqds-ivory);
@@ -283,19 +286,32 @@
 }
 
 .settings-icon-action {
+  position: absolute;
+  inset-block-start: 96%;
+  inset-inline-start: 80%;
+  translate: -50% -50%;
   justify-content: center;
-  inline-size: 44px;
+  inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0;
   border-radius: var(--mqds-radius-pill);
 }
 
+.settings-photo-remove { inset-inline-start: 20%; }
+.settings-icon-action svg {
+  inline-size: .875rem;
+  block-size: .875rem;
+  filter: drop-shadow(0 0 1px var(--mqds-surface)) drop-shadow(0 0 1px var(--mqds-surface));
+}
+
 .settings-icon-action:disabled { opacity: .55; cursor: wait; }
-.settings-icon-action:not(:disabled):hover { background: var(--mqds-hover); }
+.settings-icon-action:not(:disabled):hover { color: var(--mqds-text); }
 .settings-photo-remove:not(:disabled):hover { color: var(--mqds-error); }
 
 .settings-person-name {
-  font-size: clamp(1.35rem, 3.35vw, 2.75rem);
-  font-weight: var(--mqds-weight-bold);
-  line-height: 1.08;
+  font-size: clamp(1.0625rem, 1.65vw, 1.5rem);
+  font-weight: var(--mqds-weight-semibold);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
