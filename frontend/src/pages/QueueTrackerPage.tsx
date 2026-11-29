@@ -103,7 +103,7 @@ export const QueueTrackerPage: React.FC = () => {
     isCompleted ? 'complete' : isActive ? 'current' : 'upcoming'
 
   return (
-    <main className="preview-main queue-tracker-page">
+    <main className="preview-main queue-tracker-page queue-tracker-layout">
 
       {/* ── Dashboard-ticket stub Card (perforated ticket preview) ──── */}
       <Card
@@ -151,7 +151,6 @@ export const QueueTrackerPage: React.FC = () => {
       <Card
         variant="paper"
         className="request-detail"
-        style={{ marginTop: 20 }}
       >
         {/* Header: title + badge + meta */}
         <div
