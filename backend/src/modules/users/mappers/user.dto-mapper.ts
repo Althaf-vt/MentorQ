@@ -16,6 +16,7 @@ export class UserDtoMapper {
       status: user.status,
       isVerified: Boolean(user.isVerified ?? user.is_verified),
       avatarUrl: user.avatarUrl ?? user.avatar_url,
+      bio: user.bio,
       socialLinks: user.socialLinks,
       isOnline: user.isOnline ?? false,
     };
