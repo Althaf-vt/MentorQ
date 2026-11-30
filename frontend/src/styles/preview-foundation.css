@@ -125,16 +125,31 @@ html {
   height: 49%;
   z-index: var(--orbit-depth, 0);
 }
-.orbit .orbit-card img {
-  position: static;
+.orbit-card-surface {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: 9%;
   border: 1px solid #201d3540;
   box-shadow: 0 4px 12px #27203818;
   transition: transform .22s cubic-bezier(.2,.75,.25,1), box-shadow .22s ease;
+  pointer-events: none;
+}
+.orbit-card-surface img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.orbit-card-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--mqds-control-glass);
+  box-shadow: var(--mqds-control-glass-rim);
 }
 .motion {
   position: absolute;
@@ -155,7 +170,7 @@ html {
 @media (hover: hover) {
   .orbit-field:not([data-dragging]) .orbit-card:hover { z-index: 200; }
   @media (prefers-reduced-motion: no-preference) {
-    .orbit-field:not([data-dragging]) .orbit-card:hover img {
+    .orbit-field:not([data-dragging]) .orbit-card:hover .orbit-card-surface {
       transform: scale(1.08);
       box-shadow: 0 12px 25px #27203845;
     }
@@ -235,6 +250,6 @@ html {
   html { scroll-behavior: auto; }
   .motion { display: none; }
   .hero-request:hover, .hero-request:hover b, .mentor-request:hover span { transform: none; }
-  .row, .row i, .orbit .orbit-card img, .hero-request { transition: none; }
+  .row, .row i, .orbit-card-surface, .hero-request { transition: none; }
   .row:hover i { transform: skew(-12deg); }
 }
