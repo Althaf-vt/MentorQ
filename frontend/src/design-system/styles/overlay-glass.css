@@ -11,7 +11,7 @@
   --mqds-overlay-heading: var(--mqds-drawer-heading);
 }
 
-dialog.mqds-modal[data-variant="ticket"][data-glass],
+dialog.mqds-modal[data-variant][data-glass],
 dialog.mqds-notifications-drawer {
   --mqds-overlay-panel: var(--mqds-card-glass-wash),
     color-mix(in srgb, var(--mqds-hover) 48%, transparent);
@@ -27,7 +27,7 @@ dialog.mqds-notifications-drawer {
   font-family: var(--mqds-font);
 }
 
-.mqds-modal[data-variant="ticket"][data-glass] .mqds-modal-content {
+.mqds-modal[data-variant][data-glass] > .mqds-modal-content {
   --mqds-text: inherit;
   --mqds-muted: inherit;
   --mqds-field: inherit;
@@ -58,7 +58,7 @@ dialog.mqds-notifications-drawer {
 .mqds-modal[data-glass] .mqds-modal-ticket-heading::after,
 .mqds-notifications-drawer .mqds-notifications-heading::after { content: none; }
 
-.mqds-modal[data-glass] .mqds-modal-ticket-heading h2,
+.mqds-modal[data-glass] .mqds-modal-header h2,
 .mqds-notifications-drawer .mqds-notifications-heading h2 {
   font: var(--mqds-weight-semibold) var(--mqds-font-title)/var(--mqds-heading-line-height) var(--mqds-font);
 }
