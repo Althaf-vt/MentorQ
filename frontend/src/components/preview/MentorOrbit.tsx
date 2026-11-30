@@ -235,7 +235,9 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
       >
         {cards.map((src, index) => (
           <div className="orbit-card" key={`${index}-${cards.length}`}>
-            <img src={src} alt="" draggable={false} />
+            <span className="orbit-card-surface">
+              <img src={src} alt="" draggable={false} />
+            </span>
           </div>
         ))}
       </div>
