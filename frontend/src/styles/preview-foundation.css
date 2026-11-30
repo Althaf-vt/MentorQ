@@ -148,8 +148,8 @@ html {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--mqds-control-glass);
-  box-shadow: var(--mqds-control-glass-rim);
+  background: linear-gradient(132deg, #fff7, #fff2 27%, transparent 36%, #fff3 37%, transparent 53%);
+  box-shadow: inset 0 1px #fff9, inset 0 0 0 1px #fff4, inset 0 -1px #30215326;
 }
 .motion {
   position: absolute;
