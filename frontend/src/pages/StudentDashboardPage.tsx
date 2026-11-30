@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useGetStudentTicketsQuery } from '@/store/api/ticketApi'
 import { useAppSelector } from '@/store/hooks'
 import { TicketCreationModal } from '@/components/tickets/TicketCreationModal'
 import { RequestTicketCard } from '@/components/tickets/RequestTicketCard'
+import { RequestDetailsModal } from '@/components/tickets/RequestDetailsModal'
 import { MentorOrbit } from '@/components/preview/MentorOrbit'
 import { socketService } from '@/services/socket.service'
 import { playNotificationSound } from '@/utils/audioUtils'
@@ -32,6 +33,9 @@ export const StudentDashboardPage: React.FC = () => {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('PENDING')
   const navigate = useNavigate()
+  const location = useLocation()
+  const [requestDetails, setRequestDetails] = useState<{ id: string; open: boolean } | null>(null)
+  const linkedRequestId = location.state?.requestId
   const [inviteModalData, setInviteModalData] = useState<{ ticketId: string; sessionId: string } | null>(null)
 
   // Auto-refreshing poll every 20 seconds
@@ -88,6 +92,12 @@ export const StudentDashboardPage: React.FC = () => {
       socketService.off('focus_mode_started', handleFocusModeStarted)
     }
   }, [user?.id, refetch])
+
+  useEffect(() => {
+    if (typeof linkedRequestId === 'string' && linkedRequestId) {
+      setRequestDetails({ id: linkedRequestId, open: true })
+    }
+  }, [linkedRequestId])
 
   const handleJoinSession = () => {
     if (inviteModalData) {
@@ -286,6 +296,13 @@ export const StudentDashboardPage: React.FC = () => {
                   requestedMinutes={duration}
                   createdAt={t.createdAt || (t as { created_at?: string }).created_at}
                   queuePosition={position}
+                  onActionClick={() => {
+                    if (t.status === 'ACTIVE') {
+                      navigate(`/focus/${ticketId}`)
+                    } else {
+                      setRequestDetails({ id: ticketId, open: true })
+                    }
+                  }}
                 />
               )
             })}
@@ -346,6 +363,21 @@ export const StudentDashboardPage: React.FC = () => {
             View full session archive →
           </Link>
         </div>
+      )}
+
+      {requestDetails && (
+        <RequestDetailsModal
+          key={requestDetails.id}
+          ticketId={requestDetails.id}
+          open={requestDetails.open}
+          onClose={() => setRequestDetails({ id: requestDetails.id, open: false })}
+          onAfterClose={() => {
+            setRequestDetails(null)
+            if (linkedRequestId) {
+              navigate(location.pathname + location.search + location.hash, { replace: true, state: null })
+            }
+          }}
+        />
       )}
 
       {modalOpen && (
