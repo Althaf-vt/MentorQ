@@ -1,4 +1,4 @@
-import { IsString, Length, Matches, IsOptional, ValidateNested, IsUrl } from 'class-validator';
+import { IsString, Length, Matches, MaxLength, IsOptional, ValidateNested, IsUrl } from 'class-validator';
 import { Type } from 'class-transformer';
 
 class SocialLinksDto {
@@ -22,8 +22,7 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  @Length(10, 500, { message: 'Bio must be between 10 and 500 characters.' })
-  @Matches(/[a-zA-Z]{3,}/, { message: 'Bio must contain coherent sentences.' })
+  @MaxLength(500)
   bio?: string;
 
   @IsOptional()

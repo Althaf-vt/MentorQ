@@ -26,6 +26,9 @@ export class User {
   @Prop()
   avatar_url?: string;
 
+  @Prop()
+  bio?: string;
+
   @Prop({ type: { linkedin: String, github: String }, required: false })
   social_links?: {
     linkedin?: string;

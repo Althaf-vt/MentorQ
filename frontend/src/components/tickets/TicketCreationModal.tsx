@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import {
+  AnimatedTextField,
   Modal,
   Button,
   Select,
@@ -92,10 +93,10 @@ export const TicketCreationModal: React.FC<Props> = ({ isOpen, onClose, onSucces
       open={isOpen}
       onOpenChange={handleModalClose}
       variant="ticket"
+      glass
       className="session-request-dialog"
       ticketHeader={{
         leading: '→',
-        label: 'SESSION REQUEST',
       }}
       title="Request a session"
       description="Describe your problem and enter the live mentorship queue."
@@ -115,84 +116,62 @@ export const TicketCreationModal: React.FC<Props> = ({ isOpen, onClose, onSucces
         </div>
       )}
 
-      {/* .mqds-session-request-form 2-col grid (session-request-form.css) */}
       <form className="mqds-session-request-form" onSubmit={handleSubmit(onSubmit)}>
-
-        {/* Topic — full-width via CSS: label:has(input[name="topic"]) { grid-column: 1 / -1 } */}
-        <label>
-          Topic
-          <input
-            {...register('topic')}
-            placeholder="What are you working on?"
-            autoFocus
-          />
+        <label className="mqds-request-row">
+          <span>Topic</span>
+          <AnimatedTextField>
+            <input
+              {...register('topic')}
+              placeholder="What are you working on?"
+              autoFocus
+            />
+          </AnimatedTextField>
           {errors.topic && (
             <span
               className="flex items-center gap-1 text-xs font-mono"
-              style={{ color: 'var(--mqds-danger)' }}
+              style={{ color: 'var(--mqds-error)' }}
             >
               <AlertCircle className="w-3 h-3" /> {errors.topic.message}
             </span>
           )}
         </label>
 
-        {/* Description — explicit full-width since no matching label selector */}
-        <label style={{ gridColumn: '1 / -1' }}>
-          Describe your problem
-          <textarea
-            {...register('description')}
-            rows={3}
-            placeholder="Describe your issue, what you've tried, and any relevant code snippets…"
-            style={{
-              width: '100%',
-              minHeight: 80,
-              padding: '9px 11px',
-              borderRadius: 7,
-              border: '1px solid #aa95ad',
-              background: '#f1e8f6',
-              color: '#251644',
-              fontSize: 16,
-              fontFamily: 'var(--mqds-font, Inter)',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-              transition: 'border-color .18s ease',
-            }}
-          />
+        <label className="mqds-request-row">
+          <span>Description</span>
+          <AnimatedTextField>
+            <textarea
+              {...register('description')}
+              className="mqds-overlay-composer"
+              rows={3}
+              placeholder="Describe your issue, what you've tried, and any relevant code snippets…"
+            />
+          </AnimatedTextField>
           {errors.description && (
             <span
               className="flex items-center gap-1 text-xs font-mono"
-              style={{ color: 'var(--mqds-danger)' }}
+              style={{ color: 'var(--mqds-error)' }}
             >
               <AlertCircle className="w-3 h-3" /> {errors.description.message}
             </span>
           )}
         </label>
 
-        {/* Duration — full-width to avoid blank right column */}
-        <div style={{ gridColumn: '1 / -1' }}>
-          <Select
-            label="Duration"
-            {...register('requested_minutes', { valueAsNumber: true })}
-            error={errors.requested_minutes?.message}
-          >
-            {DURATIONS.map(m => (
-              <option key={m} value={m}>{m} minutes</option>
-            ))}
-          </Select>
-        </div>
+        <Select
+          label="Duration"
+          {...register('requested_minutes', { valueAsNumber: true })}
+          error={errors.requested_minutes?.message}
+        >
+          {DURATIONS.map(m => (
+            <option key={m} value={m}>{m} minutes</option>
+          ))}
+        </Select>
 
-        {/* Tags */}
-        <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: '#463450' }}
-          >
+        <div className="mqds-request-row">
+          <span className="mqds-request-tags-label">
             Tags{' '}
-            <span className="font-normal normal-case" style={{ color: '#7c6680' }}>
-              (select 1–5)
-            </span>
+            <small>Select 1–5</small>
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Tags">
             {CATS.map((c) => {
               const isSelected = selectedTags?.includes(c)
               return (
@@ -200,16 +179,8 @@ export const TicketCreationModal: React.FC<Props> = ({ isOpen, onClose, onSucces
                   key={c}
                   type="button"
                   onClick={() => toggleTag(c)}
-                  className="flex items-center gap-1.5 cursor-pointer transition-colors"
-                  style={{
-                    padding: '5px 11px',
-                    borderRadius: 20,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    border: isSelected ? 'none' : '1px solid #aa95ad',
-                    background: isSelected ? '#302153' : '#f1e8f6',
-                    color: isSelected ? '#fff9ef' : '#463450',
-                  }}
+                  aria-pressed={isSelected}
+                  className="mqds-request-tag"
                 >
                   <span>{c}</span>
                   {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -220,23 +191,18 @@ export const TicketCreationModal: React.FC<Props> = ({ isOpen, onClose, onSucces
           {errors.tags && (
             <span
               className="flex items-center gap-1 text-xs font-mono"
-              style={{ color: 'var(--mqds-danger)' }}
+              style={{ color: 'var(--mqds-error)' }}
             >
               <AlertCircle className="w-3 h-3" /> {errors.tags.message}
             </span>
           )}
         </div>
 
-        {/* Submit — .submit-request + .cta hooks into session-request-form.css: grid-column: 1 / -1 */}
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={isLoading}
-          className="submit-request cta"
-        >
-          <span>{isLoading ? 'Submitting…' : 'Send request'}</span>
-          <span aria-hidden="true">{isLoading ? '…' : '→'}</span>
-        </Button>
+        <div className="mqds-request-actions">
+          <Button type="submit" disabled={isLoading}>
+            {isLoading ? 'Submitting…' : 'Send request'}
+          </Button>
+        </div>
       </form>
     </Modal>
   )

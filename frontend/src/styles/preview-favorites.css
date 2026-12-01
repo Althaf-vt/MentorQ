@@ -15,10 +15,18 @@
   color: #f4f7f2;
 }
 .favorites-dialog[open]::backdrop { background: #0d0b1dba; backdrop-filter: blur(6px); }
+.favorites-container {
+  border: 1px solid var(--mqds-border-subtle);
+  border-radius: 20px;
+  background: var(--mqds-surface);
+  color: var(--mqds-text);
+}
+:root[data-mqds="dark"] .favorites-container { border-color: #c8aff74d; }
 .favorites-content { padding: clamp(16px, 4vw, 36px); }
 .favorites-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.favorites-header h2 { margin: 0; font-size: clamp(24px, 5vw, 38px); letter-spacing: -.045em; }
-.favorites-close, .favorite-remove { border: 1px solid #c8aff76b; color: #f4f7f2; background: transparent; }
+.favorites-header h2 { margin: 0; font-size: clamp(24px, 5vw, 38px); letter-spacing: var(--mqds-letter-spacing); }
+.favorites-count { color: var(--mqds-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.favorites-close { border: 1px solid #c8aff76b; color: #f4f7f2; background: transparent; }
 .favorites-close { width: 36px; height: 36px; border-radius: 50%; font-size: 24px; flex: none; }
 .favorites-trigger { margin: 10px 0 0 8px; }
 
@@ -71,27 +79,42 @@
   box-shadow: 0 12px 24px #0d0b1d91;
 }
 .favorite-card-face:focus-visible { outline-color: #c8aff7; }
-.favorite-card-remove {
+.favorite-card-action {
   position: absolute;
-  inset: 8px auto auto 8px;
+  inset-block-start: 8px;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 1px solid #9b253b68;
-  border-radius: 9px 9px 9px 3px;
-  background: var(--mqds-warning-surface);
-  color: var(--mqds-danger);
+  border: 1px solid;
   box-shadow: 0 2px 8px #25164436;
   transition: background-color .18s ease, color .18s ease;
 }
-.favorite-card-remove svg { width: 17px; height: 17px; }
+.favorite-card-action svg { width: 15px; height: 15px; }
+.favorite-card-action:focus-visible { outline: 2px solid var(--ink-color); outline-offset: 2px; }
+.favorite-card-remove {
+  inset-inline-start: 8px;
+  border-color: #9b253b68;
+  border-radius: 9px 9px 9px 3px;
+  background: var(--mqds-warning-surface);
+  color: var(--mqds-danger);
+}
 .favorite-card-remove:is(:hover, :focus-visible) {
   background: var(--mqds-danger);
   color: var(--mqds-ivory);
 }
-.favorite-card-remove:focus-visible { outline: 2px solid var(--ink-color); outline-offset: 2px; }
+.favorite-card-request {
+  inset-inline-end: 8px;
+  border-color: color-mix(in srgb, var(--mqds-primary) 36%, transparent);
+  border-radius: 9px 9px 3px 9px;
+  background: var(--mqds-ivory);
+  color: var(--mqds-primary);
+}
+.favorite-card-request:is(:hover, :focus-visible) {
+  background: var(--mqds-primary);
+  color: var(--mqds-ivory);
+}
 .favorite-card-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .favorite-card-copy {
   position: absolute;
@@ -108,10 +131,11 @@
 .favorite-details { min-height: 85px; }
 .favorite-details p { margin: 0 0 10px; display: grid; gap: 4px; }
 .favorite-details p span, .favorite-hint { color: #d5d0e8; }
+:root[data-mqds="light"] .favorites-container :is(.favorite-details p span, .favorite-hint) {
+  color: var(--mqds-muted);
+}
 .favorites-content > .mqds-empty-state { margin-top: 16px; }
-.favorite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.favorite-remove { padding: 8px 12px; border-radius: 8px; }
-.favorite-remove:hover, .favorites-close:hover { background: #c8aff722; }
+.favorites-close:hover { background: #c8aff722; }
 
 @keyframes favorites-pop {
   0% { opacity: 0; transform: translateY(18px) scale(.15); }
@@ -140,7 +164,10 @@
   min-height: 40px;
   padding: 8px 13px;
   border: 0;
-  background: var(--paper);
+  background-color: color-mix(in srgb, var(--paper) 48%, transparent);
+  background-image: var(--mqds-control-glass);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--paper) 76%, transparent);
+  backdrop-filter: blur(8px) saturate(125%);
   color: var(--ink);
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
   font-size: .9rem;
@@ -154,5 +181,7 @@
 }
 .bio .mentor-favorite[data-variant="secondary"]:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 @media (hover: hover) {
-  .bio .mentor-favorite[data-variant="secondary"]:hover { background: var(--paper-hover); }
+  .bio .mentor-favorite[data-variant="secondary"]:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--paper-hover) 58%, transparent);
+  }
 }

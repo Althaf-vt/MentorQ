@@ -1,14 +1,13 @@
 import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useGetStudentTicketsQuery } from '@/store/api/ticketApi'
 import type { Ticket } from '@/types/operational.types'
 import {
   Badge,
   Button,
-  DocumentFolder,
-  type DocumentFolderItem,
   EmptyState,
+  ExpandingSearchDock,
   Skeleton,
   Table,
 } from '@/design-system'
@@ -41,8 +40,25 @@ export const TicketHistoryArchivePage: React.FC = () => {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<FilterStatus>('ALL')
   const [page, setPage] = useState(1)
-  const [openFolder, setOpenFolder] = useState<string | null>(null)
   const [selectedSession, setSelectedSession] = useState<SessionDetailData | null>(null)
+
+  // Per-filter counts for filter pills
+  const filterCounts = useMemo(() => {
+    const counts: Record<FilterStatus, number> = {
+      ALL: tickets.length,
+      COMPLETED: 0,
+      CANCELLED: 0,
+      REJECTED: 0,
+      PENDING: 0,
+    }
+    for (const t of tickets) {
+      if (t.status === 'COMPLETED') counts.COMPLETED++
+      else if (t.status === 'CANCELLED') counts.CANCELLED++
+      else if (t.status === 'REJECTED') counts.REJECTED++
+      else if (t.status === 'PENDING' || t.status === 'ACTIVE' || t.status === 'APPROVED') counts.PENDING++
+    }
+    return counts
+  }, [tickets])
 
   // Filter tickets
   const filtered = useMemo(() => {
@@ -51,7 +67,12 @@ export const TicketHistoryArchivePage: React.FC = () => {
         !q.trim() ||
         t.topic.toLowerCase().includes(q.toLowerCase()) ||
         t.description.toLowerCase().includes(q.toLowerCase())
-      const matchS = status === 'ALL' || t.status === status
+      const matchS =
+        status === 'ALL'
+          ? true
+          : status === 'PENDING'
+          ? t.status === 'PENDING' || t.status === 'ACTIVE' || t.status === 'APPROVED'
+          : t.status === status
       return matchQ && matchS
     })
   }, [tickets, q, status])
@@ -132,46 +153,6 @@ export const TicketHistoryArchivePage: React.FC = () => {
     }
   }
 
-  const handleOpenById = (id: string) => {
-    const target = tickets.find(
-      (t) => (t._id || (t as { id?: string }).id) === id
-    )
-    if (target) {
-      setSelectedSession(mapTicketToSession(target))
-    }
-  }
-
-  // Multi-tone DocumentFolder items
-  const guidanceNotes: DocumentFolderItem[] = useMemo(() => {
-    return tickets
-      .filter((t) => Boolean(t.guidance_message))
-      .slice(0, 8)
-      .map((t) => ({
-        id: t._id || (t as { id?: string }).id || '',
-        title: t.topic,
-      }))
-  }, [tickets])
-
-  const completedSessions: DocumentFolderItem[] = useMemo(() => {
-    return tickets
-      .filter((t) => t.status === 'COMPLETED')
-      .slice(0, 8)
-      .map((t) => ({
-        id: t._id || (t as { id?: string }).id || '',
-        title: t.topic,
-      }))
-  }, [tickets])
-
-  const technicalTopics: DocumentFolderItem[] = useMemo(() => {
-    return tickets
-      .filter((t) => (t.tags && t.tags.length > 0) || t.status === 'COMPLETED')
-      .slice(0, 8)
-      .map((t) => ({
-        id: t._id || (t as { id?: string }).id || '',
-        title: t.tags?.[0] ? `${t.tags[0]}: ${t.topic}` : t.topic,
-      }))
-  }, [tickets])
-
   const formatSessionDate = (raw?: string | Date): string => {
     if (!raw) return '—'
     const d = new Date(raw)
@@ -194,7 +175,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
   }
 
   return (
-    <main className="preview-main" style={{ paddingTop: 32 }}>
+    <main className="preview-main session-history-page">
       {/* ── Editorial Header ────────────────────────────────────── */}
       <div
         style={{
@@ -206,30 +187,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
           marginBottom: 8,
         }}
       >
-        <div>
-          <small
-            style={{
-              fontFamily: 'var(--mqds-font-mono)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              fontSize: '0.78rem',
-              color: 'var(--mqds-muted)',
-            }}
-          >
-            Archive & records
-          </small>
-          <h1
-            style={{
-              margin: '4px 0 0',
-              fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
-              fontWeight: 800,
-              fontFamily: 'var(--mqds-font-display, var(--mqds-font))',
-              color: 'var(--mqds-text)',
-            }}
-          >
-            Session history
-          </h1>
-        </div>
+        <h1 className="preview-page-title">Session <span>history</span></h1>
         <Link
           to="/dashboard"
           className="font-mono text-xs font-semibold"
@@ -238,56 +196,6 @@ export const TicketHistoryArchivePage: React.FC = () => {
           &larr; Back to dashboard
         </Link>
       </div>
-
-      {/* ── Multi-tone Document Folders (mint / lilac / peach) ──── */}
-      {(guidanceNotes.length > 0 || completedSessions.length > 0) && (
-        <section aria-label="Archived Document Folders" style={{ marginBottom: 32 }}>
-          <div className="note-folders" data-expanded={Boolean(openFolder)}>
-            {guidanceNotes.length > 0 && (
-              <div hidden={Boolean(openFolder && openFolder !== 'guidance')}>
-                <DocumentFolder
-                  label="Mentor Guidance"
-                  tone="lilac"
-                  items={guidanceNotes}
-                  open={openFolder === 'guidance'}
-                  onToggle={() =>
-                    setOpenFolder(openFolder === 'guidance' ? null : 'guidance')
-                  }
-                  onItemClick={(item) => handleOpenById(item.id)}
-                />
-              </div>
-            )}
-            {completedSessions.length > 0 && (
-              <div hidden={Boolean(openFolder && openFolder !== 'completed')}>
-                <DocumentFolder
-                  label="Completed Sessions"
-                  tone="mint"
-                  items={completedSessions}
-                  open={openFolder === 'completed'}
-                  onToggle={() =>
-                    setOpenFolder(openFolder === 'completed' ? null : 'completed')
-                  }
-                  onItemClick={(item) => handleOpenById(item.id)}
-                />
-              </div>
-            )}
-            {technicalTopics.length > 0 && (
-              <div hidden={Boolean(openFolder && openFolder !== 'topics')}>
-                <DocumentFolder
-                  label="Topics & Tags"
-                  tone="peach"
-                  items={technicalTopics}
-                  open={openFolder === 'topics'}
-                  onToggle={() =>
-                    setOpenFolder(openFolder === 'topics' ? null : 'topics')
-                  }
-                  onItemClick={(item) => handleOpenById(item.id)}
-                />
-              </div>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* ── Search Bar & Filter Pills ───────────────────────────── */}
       <div
@@ -300,40 +208,18 @@ export const TicketHistoryArchivePage: React.FC = () => {
           margin: '24px 0 16px',
         }}
       >
-        {/* Search */}
-        <div style={{ position: 'relative', width: 'min(100%, 320px)' }}>
-          <Search
-            style={{
-              position: 'absolute',
-              left: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: 14,
-              height: 14,
-              color: 'var(--mqds-muted)',
-              pointerEvents: 'none',
-            }}
-          />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setPage(1)
-            }}
-            placeholder="Search tickets by topic…"
-            className="mqds-control"
-            style={{
-              paddingLeft: 32,
-              fontSize: 13,
-              fontFamily: 'var(--mqds-font)',
-              width: '100%',
-            }}
-          />
-        </div>
+        <ExpandingSearchDock
+          label="Search session history"
+          placeholder="Search tickets by topic…"
+          value={q}
+          onValueChange={(value) => {
+            setQ(value)
+            setPage(1)
+          }}
+        />
 
         {/* Filter pills */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="request-filter-pills flex items-center gap-1.5 flex-wrap" role="group" aria-label="Session history filters">
           {FILTER_OPTIONS.map(({ key, label }) => (
             <button
               key={key}
@@ -342,37 +228,12 @@ export const TicketHistoryArchivePage: React.FC = () => {
                 setStatus(key)
                 setPage(1)
               }}
-              className="cursor-pointer transition-colors"
-              style={{
-                padding: '4px 11px',
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                fontFamily: 'var(--mqds-font-mono)',
-                border:
-                  status === key
-                    ? 'none'
-                    : '1px solid var(--mqds-border-subtle)',
-                background:
-                  status === key
-                    ? 'var(--mqds-primary)'
-                    : 'var(--mqds-hover)',
-                color: status === key ? '#fff' : 'var(--mqds-muted)',
-              }}
+              aria-pressed={status === key}
             >
-              {label}
+              {label} <span>{filterCounts[key]}</span>
             </button>
           ))}
         </div>
-      </div>
-
-      {/* ── Section Title ───────────────────────────────────────── */}
-      <div className="sectionTitle">
-        <h2>History</h2>
-        <span>
-          {String(filtered.length).padStart(2, '0')}{' '}
-          {filtered.length === 1 ? 'session' : 'sessions'}
-        </span>
       </div>
 
       {/* ── Table & Pagination ──────────────────────────────────── */}
@@ -406,6 +267,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
           <Table
             caption="Ticket history"
             hideHeaders
+            inheritTheme
             className="dashboard-history-table"
           >
             <thead>

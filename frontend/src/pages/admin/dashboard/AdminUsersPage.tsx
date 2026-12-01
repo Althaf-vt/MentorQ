@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   Skeleton,
   Table,
 } from '@/design-system'
@@ -170,8 +171,8 @@ export const AdminUsersPage: React.FC = () => {
                 ))}
                 {!data?.data.length && !isLoading && (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-xs font-mono text-[var(--mqds-muted)]">
-                      No users found matching the current criteria.
+                    <td colSpan={5}>
+                      <EmptyState compact title="No users found matching the current criteria." />
                     </td>
                   </tr>
                 )}

@@ -138,7 +138,7 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
           <button
             type="button"
             className="dock-theme-btn"
-            onClick={toggleTheme}
+            onClick={event => toggleTheme(event.currentTarget)}
             aria-label={
               theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
             }

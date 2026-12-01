@@ -1,3 +1,4 @@
+import { AnimatedTextField } from '../AnimatedTextField/AnimatedTextField';
 import type { FormEventHandler } from 'react';
 import { Button } from '../Button/Button';
 import { Select } from '../Select/Select';
@@ -26,9 +27,11 @@ export function SessionRequestForm({ titleId, showHeading = true, mentors, mento
         </>
       )}
       <label>Topic
-        <input name="topic" required maxLength={100} autoFocus
-          onInput={event => event.currentTarget.setCustomValidity('')}
-          placeholder="What are you working on?" />
+        <AnimatedTextField>
+          <input name="topic" required maxLength={100} autoFocus
+            onInput={event => event.currentTarget.setCustomValidity('')}
+            placeholder="What are you working on?" />
+        </AnimatedTextField>
       </label>
       <label>Mentor
         <select name="mentor" value={mentor} required onChange={event => onMentorChange(event.target.value)}>

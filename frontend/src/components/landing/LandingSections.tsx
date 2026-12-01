@@ -13,7 +13,7 @@ import mentorQLogo from '../../assets/mentorq-logo.svg?inline';
 
 export interface LandingSectionsProps {
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin: HTMLButtonElement) => void;
   onOpenAuth: (mode: AuthModalMode) => void;
   onReplayIntro: () => void;
 }
@@ -287,7 +287,7 @@ export function LandingSections({
           <button
             type="button"
             className="play-intro !m-0"
-            onClick={onToggleTheme}
+            onClick={event => onToggleTheme(event.currentTarget)}
           >
             {theme === 'dark' ? 'Light canvas' : 'Dark canvas'}
           </button>

@@ -274,6 +274,7 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
                 <h3>Pre-session discussion</h3>
                 <div
                   className="live-thread"
+                  data-mqds={darkTheme}
                   role="log"
                   aria-label="Discussion messages"
                   tabIndex={0}
@@ -314,9 +315,11 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
                       )
                     })
                   ) : (
-                    <p style={{ padding: '8px 4px' }}>
-                      No messages yet. Send a quick clarifying note to the student before claiming.
-                    </p>
+                    <EmptyState
+                      compact
+                      title="No messages yet"
+                      description="Send a quick clarifying note to the student before claiming."
+                    />
                   )}
                 </div>
 
@@ -351,11 +354,7 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
             )}
           </section>
         ) : (
-          <section
-            className="triage-detail"
-            aria-label="No request selected"
-            data-mqds={lightTheme}
-          >
+          <section aria-label="No request selected">
             <EmptyState
               title="No request selected"
               description="Select a ticket from the inbox to review details, discuss, or claim."

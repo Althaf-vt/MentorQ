@@ -1,0 +1,78 @@
+.mqds-search-dock {
+  --search-rest: 48px;
+  --search-glass-depth: inset 0 1px 0 #fff3, 0 6px 18px #201d3526;
+  display: flex;
+  align-items: center;
+  inline-size: var(--search-rest);
+  max-inline-size: 100%;
+  min-block-size: var(--search-rest);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--mqds-border) 60%, transparent);
+  border-radius: var(--mqds-radius-pill);
+  background:
+    linear-gradient(145deg, #fff2, transparent 55%),
+    color-mix(in srgb, var(--mqds-surface) 76%, transparent);
+  color: var(--mqds-text);
+  box-shadow: var(--search-glass-depth);
+  backdrop-filter: blur(18px) saturate(135%);
+  transition: inline-size .25s var(--mqds-ease-in), border-color .2s ease;
+}
+.mqds-search-dock[data-expanded="true"] {
+  inline-size: 22rem;
+  transition-timing-function: cubic-bezier(.19, .82, .25, 1), ease;
+  transition-duration: .46s, .2s;
+}
+.mqds-search-dock:focus-within {
+  border-color: color-mix(in srgb, var(--mqds-accent) 22%, color-mix(in srgb, var(--mqds-border) 60%, transparent));
+}
+.mqds-search-dock button {
+  flex: 0 0 46px;
+  display: grid;
+  place-items: center;
+  block-size: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--mqds-accent);
+  cursor: pointer;
+}
+.mqds-search-dock button svg {
+  inline-size: 18px;
+  block-size: 18px;
+  transition: transform .24s var(--mqds-ease-out);
+}
+.mqds-search-dock button[aria-label]:focus-visible {
+  outline: 2px solid var(--mqds-focus);
+  outline-offset: -3px;
+}
+.mqds-search-dock input:focus { outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mqds-search-dock button:hover { background: var(--mqds-hover); }
+  .mqds-search-dock button:hover svg { transform: translateY(-1px) scale(1.1); }
+}
+.mqds-search-field {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.mqds-search-dock input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 44px;
+  padding-inline: var(--mqds-space-xs);
+  border: 0;
+  border-radius: var(--mqds-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.mqds-search-dock input::placeholder { color: var(--mqds-muted); }
+.mqds-search-dock input::-webkit-search-cancel-button { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mqds-search-dock,
+  .mqds-search-dock button svg { transition: none; }
+  .mqds-search-dock button:hover svg { transform: none; }
+}

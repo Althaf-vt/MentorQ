@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { animateThemeChange } from '@/design-system/lib/theme-transition'
 
 export type ThemeMode = 'light' | 'dark'
 
@@ -39,7 +40,7 @@ function syncThemeToDom(theme: ThemeMode): void {
 interface ThemeState {
   theme: ThemeMode
   setTheme: (theme: ThemeMode) => void
-  toggleTheme: () => void
+  toggleTheme: (origin?: HTMLElement) => void
 }
 
 const initialTheme = readStoredTheme()
@@ -51,9 +52,9 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     syncThemeToDom(theme)
     set({ theme })
   },
-  toggleTheme: () => {
-    const next: ThemeMode = get().theme === 'light' ? 'dark' : 'light'
-    syncThemeToDom(next)
-    set({ theme: next })
+  toggleTheme: (origin) => {
+    const applyTheme = () => get().setTheme(get().theme === 'light' ? 'dark' : 'light')
+    if (origin) animateThemeChange(origin, applyTheme)
+    else applyTheme()
   },
 }))

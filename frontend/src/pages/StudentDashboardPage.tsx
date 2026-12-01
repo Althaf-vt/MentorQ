@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useGetStudentTicketsQuery } from '@/store/api/ticketApi'
 import { useAppSelector } from '@/store/hooks'
 import { TicketCreationModal } from '@/components/tickets/TicketCreationModal'
 import { RequestTicketCard } from '@/components/tickets/RequestTicketCard'
+import { RequestDetailsModal } from '@/components/tickets/RequestDetailsModal'
 import { MentorOrbit } from '@/components/preview/MentorOrbit'
 import { socketService } from '@/services/socket.service'
 import { playNotificationSound } from '@/utils/audioUtils'
@@ -32,6 +33,9 @@ export const StudentDashboardPage: React.FC = () => {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('PENDING')
   const navigate = useNavigate()
+  const location = useLocation()
+  const [requestDetails, setRequestDetails] = useState<{ id: string; open: boolean } | null>(null)
+  const linkedRequestId = location.state?.requestId
   const [inviteModalData, setInviteModalData] = useState<{ ticketId: string; sessionId: string } | null>(null)
 
   // Auto-refreshing poll every 20 seconds
@@ -88,6 +92,12 @@ export const StudentDashboardPage: React.FC = () => {
       socketService.off('focus_mode_started', handleFocusModeStarted)
     }
   }, [user?.id, refetch])
+
+  useEffect(() => {
+    if (typeof linkedRequestId === 'string' && linkedRequestId) {
+      setRequestDetails({ id: linkedRequestId, open: true })
+    }
+  }, [linkedRequestId])
 
   const handleJoinSession = () => {
     if (inviteModalData) {
@@ -152,15 +162,10 @@ export const StudentDashboardPage: React.FC = () => {
   return (
     <main className="preview-main">
 
-      {/* ── Hero ─────────────────────────────────────────────────── */}
-      <section className="hero">
+      <section className="hero student-dashboard-hero">
         <div>
-          <small>Student dashboard</small>
-          <h1>
-            {user?.fullName
-              ? <>{user.fullName.split(' ')[0]}'s<br /><span>requests.</span></>
-              : <>Your<br /><span>requests.</span></>
-            }
+          <h1 className="preview-page-title">
+            My <span>requests</span>
           </h1>
           <button
             type="button"
@@ -181,7 +186,6 @@ export const StudentDashboardPage: React.FC = () => {
         <MentorOrbit />
       </section>
 
-      {/* ── Live-ready session banner (ACTIVE ticket) ─────────────── */}
       {liveReadyTicket && liveReadyId && (
         <article
           className="ticket live-ready-ticket"
@@ -219,58 +223,30 @@ export const StudentDashboardPage: React.FC = () => {
         </article>
       )}
 
-      {/* ── Section title + filter pills ─────────────────────────── */}
       <div className="sectionTitle">
-        <h2>
-          {sortedTickets.length > 0
-            ? `${sortedTickets.length} ${statusFilter === 'PENDING' ? 'active' : statusFilter.toLowerCase()} request${sortedTickets.length !== 1 ? 's' : ''}`
-            : 'Your requests'
-          }
-        </h2>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="request-filter-pills ms-auto flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Request filters">
             {FILTER_LABELS.map(({ key, label }) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => handleFilterChange(key)}
-                className="cursor-pointer transition-colors"
-                style={{
-                  padding: '4px 11px',
-                  borderRadius: 20,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  fontFamily: 'var(--mqds-font-mono)',
-                  border: statusFilter === key ? 'none' : '1px solid var(--mqds-border-subtle)',
-                  background: statusFilter === key ? 'var(--mqds-primary)' : 'var(--mqds-hover)',
-                  color: statusFilter === key ? '#fff' : 'var(--mqds-muted)',
-                }}
+                aria-pressed={statusFilter === key}
               >
-                {label} <span style={{ opacity: 0.7 }}>{filterCount[key]}</span>
+                {label} <span>{filterCount[key]}</span>
               </button>
             ))}
             <button
               type="button"
               onClick={() => refetch()}
-              className="cursor-pointer"
-              style={{
-                padding: '4px 11px',
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                fontFamily: 'var(--mqds-font-mono)',
-                border: '1px solid var(--mqds-border-subtle)',
-                background: 'transparent',
-                color: 'var(--mqds-accent)',
-              }}
+              className="request-refresh-pill"
             >
               ↻ Refresh
             </button>
           </div>
       </div>
 
-      {/* ── Requests list ────────────────────────────────────────── */}
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="dashboard-ticket-grid">
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} variant="ticket" label="Loading requests…" />
           ))}
@@ -299,7 +275,7 @@ export const StudentDashboardPage: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className="space-y-4">
+          <div className="dashboard-ticket-grid student-request-grid">
             {paginatedTickets.map((t) => {
               const rawId = t._id || (t as { id?: string }).id
               const ticketId = typeof rawId === 'string' ? rawId : (rawId ? String(rawId) : '')
@@ -320,6 +296,13 @@ export const StudentDashboardPage: React.FC = () => {
                   requestedMinutes={duration}
                   createdAt={t.createdAt || (t as { created_at?: string }).created_at}
                   queuePosition={position}
+                  onActionClick={() => {
+                    if (t.status === 'ACTIVE') {
+                      navigate(`/focus/${ticketId}`)
+                    } else {
+                      setRequestDetails({ id: ticketId, open: true })
+                    }
+                  }}
                 />
               )
             })}
@@ -370,7 +353,6 @@ export const StudentDashboardPage: React.FC = () => {
         </>
       )}
 
-      {/* ── History link ─────────────────────────────────────────── */}
       {tickets.length > 0 && (
         <div style={{ marginTop: 32, textAlign: 'center' }}>
           <Link
@@ -383,7 +365,21 @@ export const StudentDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── Ticket Creation Modal ─────────────────────────────────── */}
+      {requestDetails && (
+        <RequestDetailsModal
+          key={requestDetails.id}
+          ticketId={requestDetails.id}
+          open={requestDetails.open}
+          onClose={() => setRequestDetails({ id: requestDetails.id, open: false })}
+          onAfterClose={() => {
+            setRequestDetails(null)
+            if (linkedRequestId) {
+              navigate(location.pathname + location.search + location.hash, { replace: true, state: null })
+            }
+          }}
+        />
+      )}
+
       {modalOpen && (
         <TicketCreationModal
           isOpen={modalOpen}
@@ -395,7 +391,6 @@ export const StudentDashboardPage: React.FC = () => {
         />
       )}
 
-      {/* ── Live Mentor Invite Modal ──────────────────────────────── */}
       <Modal
         open={Boolean(inviteModalData)}
         onOpenChange={(open) => {

@@ -1,0 +1,124 @@
+[data-mqds="light"] {
+  --mqds-overlay-surface: var(--mqds-card-glass-wash), var(--mqds-light-card-glass-tint),
+    color-mix(in srgb, var(--mqds-canvas) 80%, transparent);
+  --mqds-overlay-rim: color-mix(in srgb, var(--mqds-ivory) 68%, transparent);
+  --mqds-overlay-heading: var(--mqds-ticket-heading-background);
+}
+
+[data-mqds="dark"] {
+  --mqds-overlay-surface: var(--mqds-dark-card-glass);
+  --mqds-overlay-rim: var(--mqds-dark-card-glass-rim);
+  --mqds-overlay-heading: var(--mqds-drawer-heading);
+}
+
+dialog.mqds-modal[data-variant][data-glass],
+dialog.mqds-notifications-drawer {
+  --mqds-overlay-panel: var(--mqds-card-glass-wash),
+    color-mix(in srgb, var(--mqds-hover) 48%, transparent);
+  --mqds-overlay-panel-rim: inset 0 1px var(--mqds-overlay-rim);
+  --mqds-overlay-field-edge: var(--mqds-border-subtle);
+  background: var(--mqds-overlay-surface);
+  border-color: var(--mqds-border-subtle);
+  color: var(--mqds-text);
+  color-scheme: inherit;
+  box-shadow: var(--mqds-overlay-panel-rim), var(--mqds-shadow-panel);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
+  font-family: var(--mqds-font);
+}
+
+.mqds-modal[data-variant][data-glass] > .mqds-modal-content {
+  --mqds-text: inherit;
+  --mqds-muted: inherit;
+  --mqds-field: inherit;
+  --mqds-field-border: inherit;
+  --mqds-focus: inherit;
+  --mqds-error: inherit;
+  --mqds-hover: inherit;
+}
+
+.mqds-modal[data-glass] .mqds-modal-ticket-heading,
+.mqds-notifications-drawer .mqds-notifications-heading {
+  isolation: isolate;
+  background: none;
+}
+
+.mqds-modal[data-glass] .mqds-modal-ticket-heading::before,
+.mqds-notifications-drawer .mqds-notifications-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--mqds-overlay-heading);
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    radial-gradient(circle at 7.5px 100%, transparent 4px, #000 4.5px) left bottom / 15px 10px repeat-x;
+}
+
+.mqds-modal[data-glass] .mqds-modal-ticket-heading::after,
+.mqds-notifications-drawer .mqds-notifications-heading::after { content: none; }
+
+.mqds-modal[data-glass] .mqds-modal-header h2,
+.mqds-notifications-drawer .mqds-notifications-heading h2 {
+  font: var(--mqds-weight-semibold) var(--mqds-font-title)/var(--mqds-heading-line-height) var(--mqds-font);
+}
+
+.mqds-modal[data-glass] .mqds-modal-ticket-label,
+.mqds-modal[data-glass] .mqds-modal-ticket-heading .mqds-modal-description {
+  color: var(--mqds-text);
+}
+
+.mqds-modal[data-glass] .mqds-modal-ticket-heading .mqds-modal-close {
+  border-color: color-mix(in srgb, currentColor 55%, transparent);
+  background-color: color-mix(in srgb, var(--mqds-surface) 42%, transparent);
+  color: var(--mqds-text);
+}
+.mqds-modal[data-glass] .mqds-modal-ticket-heading .mqds-modal-close:is(:hover, :focus-visible) { background-color: var(--mqds-surface); }
+.mqds-modal[data-glass] .mqds-modal-ticket-heading .mqds-modal-close:focus-visible { outline-color: var(--mqds-focus); }
+
+.mqds-notifications-drawer .mqds-notification-item {
+  background: var(--mqds-overlay-panel);
+  box-shadow: var(--mqds-overlay-panel-rim);
+}
+.mqds-notifications-drawer .mqds-notification-item[data-tone="highlight"][data-unread="true"] {
+  background: linear-gradient(135deg, #ffae8a1f, transparent 72%), var(--mqds-overlay-panel);
+}
+.mqds-notifications-drawer .mqds-notification-item h3 { font-weight: var(--mqds-weight-semibold); }
+.mqds-notifications-drawer .mqds-notification-filters {
+  gap: var(--mqds-space-xs);
+  padding: 0;
+  background: none;
+}
+
+.mqds-modal[data-glass] :is(.mqds-modal-close, .mqds-request-tag),
+dialog.mqds-notifications-drawer button {
+  background-image: var(--mqds-control-glass);
+  box-shadow: var(--mqds-control-glass-rim);
+  backdrop-filter: blur(6px) saturate(120%);
+}
+.mqds-modal[data-glass] .mqds-button[data-variant="secondary"]:not(:hover) {
+  background-color: color-mix(in srgb, var(--mqds-hover) 72%, transparent);
+}
+dialog.mqds-notifications-drawer .mqds-notification-filters button {
+  border: 1px solid var(--mqds-border-subtle);
+  border-radius: var(--mqds-radius-pill);
+  background-color: color-mix(in srgb, var(--mqds-hover) 72%, transparent);
+}
+dialog.mqds-notifications-drawer .mqds-notification-filters button[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--mqds-primary) 94%, transparent);
+  color: #fff;
+}
+dialog.mqds-notifications-drawer :is(.mqds-notification-read-all, .mqds-notification-mark-read, .mqds-notification-open) {
+  border: 1px solid var(--mqds-border-subtle);
+  padding: 4px 9px;
+  border-radius: var(--mqds-radius-pill);
+}
+
+.mqds-modal[data-glass] .mqds-overlay-composer {
+  min-block-size: 82px;
+  padding: 10px 13px;
+  border: 1px solid var(--mqds-border-subtle);
+  border-radius: var(--mqds-radius-control);
+  background: var(--mqds-overlay-panel);
+  box-shadow: var(--mqds-overlay-panel-rim);
+}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AnimatedTextField,
   AuthenticationForm,
   Button,
   lightTheme,
@@ -264,16 +265,18 @@ export function AuthModal({
           <form onSubmit={handleForgotSubmit}>
             <label>
               Email
-              <input
-                type="email"
-                name="email"
-                value={resetEmail}
-                onChange={(e) => setResetEmail(e.target.value)}
-                autoComplete="email"
-                placeholder="you@university.edu"
-                required
-                autoFocus
-              />
+              <AnimatedTextField>
+                <input
+                  type="email"
+                  name="email"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  autoComplete="email"
+                  placeholder="you@university.edu"
+                  required
+                  autoFocus
+                />
+              </AnimatedTextField>
             </label>
             <Button
               className="cta auth-submit"
@@ -319,34 +322,38 @@ export function AuthModal({
           <form onSubmit={handleLoginFormSubmit}>
             <label>
               Email
-              <input
-                type="email"
-                name="email"
-                value={loginEmail}
-                onChange={(e) => {
-                  setLoginEmail(e.target.value);
-                  if (errorMessage) setErrorMessage(null);
-                }}
-                autoComplete="username"
-                required
-                autoFocus
-              />
+              <AnimatedTextField>
+                <input
+                  type="email"
+                  name="email"
+                  value={loginEmail}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  autoComplete="username"
+                  required
+                  autoFocus
+                />
+              </AnimatedTextField>
             </label>
             <div className="auth-password">
               <label htmlFor={passwordId}>Password</label>
               <div className="auth-password-field">
-                <input
-                  id={passwordId}
-                  type={passwordVisible ? 'text' : 'password'}
-                  name="password"
-                  value={loginPassword}
-                  onChange={(e) => {
-                    setLoginPassword(e.target.value);
-                    if (errorMessage) setErrorMessage(null);
-                  }}
-                  autoComplete="current-password"
-                  required
-                />
+                <AnimatedTextField sensitive>
+                  <input
+                    id={passwordId}
+                    type={passwordVisible ? 'text' : 'password'}
+                    name="password"
+                    value={loginPassword}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    autoComplete="current-password"
+                    required
+                  />
+                </AnimatedTextField>
                 <button
                   type="button"
                   aria-label={passwordVisible ? 'Hide password' : 'Show password'}

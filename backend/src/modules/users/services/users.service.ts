@@ -60,6 +60,7 @@ export class UsersService {
   async updateProfile(id: string, updateData: UpdateUserDto): Promise<UserModel> {
     const user = await this.usersRepository.updateProfile(id, {
       fullName: updateData.fullName,
+      bio: updateData.bio,
       socialLinks: updateData.socialLinks,
     });
     if (!user) {

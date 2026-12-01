@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { Navbar } from './components/layout/Navbar'
 import { Toaster } from '@/components/layout/Toaster'
 import { BrandIntro } from './components/preview/BrandIntro'
@@ -8,7 +8,6 @@ import { UserSettingsPage } from './pages/UserSettingsPage'
 import { MentorConfigurationPage } from './pages/MentorConfigurationPage'
 import { StudentDashboardPage } from './pages/StudentDashboardPage'
 import { MentorDashboardPage } from './pages/MentorDashboardPage'
-import { QueueTrackerPage } from './pages/QueueTrackerPage'
 import { SessionFocusModePage } from './pages/SessionFocusModePage'
 import { TicketHistoryArchivePage } from './pages/TicketHistoryArchivePage'
 import { AdminAuthLayout } from './components/layout/AdminAuthLayout'
@@ -67,6 +66,11 @@ function RootFallbackRedirect() {
     return <Navigate to="/mentor/dashboard" replace />
   }
   return <Navigate to="/dashboard" replace />
+}
+
+function RequestDetailsRedirect() {
+  const { ticketId } = useParams()
+  return <Navigate to="/dashboard" replace state={{ requestId: ticketId }} />
 }
 
 function AppShell() {
@@ -189,7 +193,7 @@ function AppShell() {
             path="/queue/:ticketId"
             element={
               <ProtectedRoute>
-                <QueueTrackerPage />
+                <RequestDetailsRedirect />
               </ProtectedRoute>
             }
           />

@@ -1,0 +1,20 @@
+html[data-mqds-theme-reveal]::view-transition-group(root) {
+  animation-duration: 460ms;
+}
+
+html[data-mqds-theme-reveal]::view-transition-old(root),
+html[data-mqds-theme-reveal]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+html[data-mqds-theme-reveal]::view-transition-old(root) { animation: none; }
+
+html[data-mqds-theme-reveal]::view-transition-new(root) {
+  z-index: 1;
+  animation: mqds-theme-circle 460ms ease-in-out both;
+}
+
+@keyframes mqds-theme-circle {
+  from { clip-path: circle(0% at var(--mqds-theme-reveal-origin)); }
+  to { clip-path: circle(var(--mqds-theme-reveal-radius) at var(--mqds-theme-reveal-origin)); }
+}

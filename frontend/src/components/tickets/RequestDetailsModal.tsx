@@ -1,79 +1,81 @@
-import React, { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useGetTicketByIdQuery, useGetQueuePositionQuery, useUpdateTicketStatusMutation } from '@/store/api/ticketApi'
 import { socketService } from '@/services/socket.service'
-import { playNotificationSound } from '@/utils/audioUtils'
-import { useAppSelector } from '@/store/hooks'
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Modal,
-  Skeleton,
-  TicketAction,
-  lightTheme,
-} from '@/design-system'
+import type { Ticket } from '@/types/operational.types'
+import { Badge, Button, Card, EmptyState, Modal, Skeleton, TicketAction } from '@/design-system'
 
-export const QueueTrackerPage: React.FC = () => {
-  const { ticketId } = useParams<{ ticketId: string }>()
-  const navigate = useNavigate()
-  const user = useAppSelector((s) => s.auth.user)
-  const { data: ticket, isLoading, refetch } = useGetTicketByIdQuery(ticketId || '', { skip: !ticketId })
-  const { data: posData, refetch: refetchPos } = useGetQueuePositionQuery(ticketId || '', {
-    skip: !ticketId || ticket?.status !== 'PENDING',
+interface RequestDetailsModalProps {
+  ticketId: string
+  open: boolean
+  onClose: () => void
+  onAfterClose: () => void
+}
+
+export function RequestDetailsModal({ ticketId, open, onClose, onAfterClose }: RequestDetailsModalProps) {
+  const { data: ticket, isLoading, refetch } = useGetTicketByIdQuery(ticketId)
+  const { data: position, isUninitialized: positionSkipped, refetch: refetchPosition } = useGetQueuePositionQuery(ticketId, {
+    skip: ticket?.status !== 'PENDING',
   })
-  const [updateStatus, { isLoading: isCancelling }] = useUpdateTicketStatusMutation()
-  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
 
   useEffect(() => {
-    socketService.connect()
-    if (ticketId) socketService.emit('joinTicket', ticketId)
-    if (user?.id) socketService.emit('joinUser', user.id)
+    if (!open) return
+    socketService.emit('joinTicket', ticketId)
+    return () => { socketService.emit('leaveTicket', ticketId) }
+  }, [open, ticketId])
 
-    const onQueueUp = () => { refetch(); refetchPos() }
-    const onFocusStarted = () => { playNotificationSound(); refetch(); refetchPos() }
-
-    socketService.on('focus_mode_started', onFocusStarted)
-    socketService.on('queueUpdate', onQueueUp)
-    socketService.on('sessionUpdate', onQueueUp)
-
-    return () => {
-      if (ticketId) socketService.emit('leaveTicket', ticketId)
-      socketService.off('focus_mode_started', onFocusStarted)
-      socketService.off('queueUpdate', onQueueUp)
-      socketService.off('sessionUpdate', onQueueUp)
+  useEffect(() => {
+    if (!open) return
+    const refresh = () => {
+      void refetch()
+      if (!positionSkipped) void refetchPosition()
     }
-  }, [ticketId, user?.id, refetch, refetchPos])
+    socketService.on('focus_mode_started', refresh)
+    socketService.on('queueUpdate', refresh)
+    socketService.on('sessionUpdate', refresh)
+    return () => {
+      socketService.off('focus_mode_started', refresh)
+      socketService.off('queueUpdate', refresh)
+      socketService.off('sessionUpdate', refresh)
+    }
+  }, [open, positionSkipped, refetch, refetchPosition])
 
-  // ── Loading ──────────────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <main className="preview-main" style={{ paddingTop: 40 }}>
+  return (
+    <Modal
+      open={open}
+      onOpenChange={(nextOpen) => { if (!nextOpen) onClose() }}
+      onAfterClose={onAfterClose}
+      title="Request details"
+      className="request-details-dialog"
+      glass
+    >
+      {ticket ? (
+        <RequestDetails ticket={ticket} ticketId={ticketId} pos={position?.position ?? 1} onClose={onClose} />
+      ) : isLoading ? (
         <Skeleton variant="ticket" label="Loading request details…" />
-      </main>
-    )
-  }
-
-  // ── Not found ────────────────────────────────────────────────────────────
-  if (!ticket) {
-    return (
-      <main className="preview-main" style={{ paddingTop: 40 }}>
+      ) : (
         <EmptyState
           title="Request Not Found"
           description="This request could not be found or has already expired."
-          action={
-            <Button variant="primary" onClick={() => navigate('/dashboard')}>
-              Back to dashboard
-            </Button>
-          }
+          action={<Button onClick={onClose}>Done</Button>}
         />
-      </main>
-    )
-  }
+      )}
+    </Modal>
+  )
+}
 
-  const currentTicketId = ticket._id || (ticket as { id?: string }).id || ticketId || ''
-  const pos = posData?.position ?? 1
+function RequestDetails({ ticket, ticketId, pos, onClose }: {
+  ticket: Ticket
+  ticketId: string
+  pos: number
+  onClose: () => void
+}) {
+  const navigate = useNavigate()
+  const [updateStatus, { isLoading: isCancelling, isError: cancellationFailed, reset: resetCancellation }] = useUpdateTicketStatusMutation()
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
+
+  const currentTicketId = ticket._id || (ticket as { id?: string }).id || ticketId
+
   const waitMinutes = pos * 10
 
   const isQueued = ticket.status === 'PENDING'
@@ -104,37 +106,22 @@ export const QueueTrackerPage: React.FC = () => {
     isCompleted ? 'complete' : isActive ? 'current' : 'upcoming'
 
   return (
-    <main className="preview-main" style={{ paddingTop: 40 }}>
+    <>
 
       {/* ── Dashboard-ticket stub Card (perforated ticket preview) ──── */}
       <Card
-        data-mqds={lightTheme}
-        className="dashboard-request-ticket"
+        className="lean-ticket-card"
         variant="ticket"
-        interactive
+        interactive={isActive}
+        actions={isActive && (
+          <TicketAction onClick={() => navigate('/focus/' + currentTicketId)}>Join session</TicketAction>
+        )}
         stub={
-          <div
-            className="stub"
-            style={{
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              gap: 4,
-              padding: '16px 14px',
-            }}
-          >
-            <strong
-              style={{
-                fontSize: '1.5rem',
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                color: 'var(--mqds-ink)',
-              }}
-            >
+          <>
+            <strong className="lean-stub-number">
               {isQueued ? `#${pos}` : isCancelled ? '—' : isCompleted ? '✓' : '→'}
             </strong>
-            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--mqds-muted-ink)' }}>
+            <span className="lean-stub-label">
               {isQueued
                 ? 'in queue'
                 : isCancelled
@@ -144,49 +131,27 @@ export const QueueTrackerPage: React.FC = () => {
                 : 'session ready'}
             </span>
             {isQueued && (
-              <small style={{ fontSize: '0.72rem', color: 'var(--mqds-muted-ink)', marginTop: 2 }}>
-                ~{waitMinutes} min
-              </small>
+              <small className="lean-stub-meta">~{waitMinutes} min</small>
             )}
-          </div>
+          </>
         }
       >
         {/* Body: horizontal layout (stamp left, content right) */}
-        <div className="body">
-          <div className="stamp" aria-hidden="true">{'</>'}</div>
-          <div>
-            <small style={{ color: 'var(--mqds-muted-ink)', fontSize: '0.78rem' }}>
-              {ticket.requested_minutes || 15} min session
-            </small>
-            <h2
-              style={{
-                margin: '4px 0 8px',
-                fontSize: '1.1rem',
-                fontWeight: 700,
-                color: 'var(--mqds-ink)',
-              }}
-            >
-              {ticket.topic}
-            </h2>
-            <div className="dashboard-ticket-action">
-              <TicketAction
-                onClick={() =>
-                  isActive ? navigate(`/focus/${currentTicketId}`) : undefined
-                }
-              >
-                {isQueued ? 'View queue' : isActive ? 'Join session' : 'View request'}
-              </TicketAction>
+        <div className="lean-ticket-body">
+          <div className="lean-ticket-stamp" aria-hidden="true">{'</>'}</div>
+          <div className="lean-ticket-details">
+            <div className="lean-ticket-meta">
+              <span>{ticket.requested_minutes || 15} min session</span>
             </div>
+            <h3 className="lean-ticket-topic" title={ticket.topic}>{ticket.topic}</h3>
           </div>
         </div>
       </Card>
 
       {/* ── Detail card (request-detail-content laid out inline) ───── */}
       <Card
-        data-mqds={lightTheme}
         variant="paper"
         className="request-detail"
-        style={{ marginTop: 20 }}
       >
         {/* Header: title + badge + meta */}
         <div
@@ -197,7 +162,7 @@ export const QueueTrackerPage: React.FC = () => {
             gap: 12,
             marginBottom: 16,
             paddingBottom: 16,
-            borderBottom: '1px solid #dacbe7',
+            borderBottom: '1px solid var(--request-detail-divider)',
           }}
         >
           <div>
@@ -205,7 +170,7 @@ export const QueueTrackerPage: React.FC = () => {
               style={{
                 margin: '0 0 4px',
                 fontSize: '0.78rem',
-                color: 'var(--mqds-muted-ink)',
+                color: 'var(--mqds-muted)',
                 fontFamily: 'var(--mqds-font-mono)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
@@ -213,16 +178,16 @@ export const QueueTrackerPage: React.FC = () => {
             >
               {ticket.requested_minutes || 15} min session
             </p>
-            <h1
+            <h3
               style={{
                 margin: 0,
                 fontSize: 'clamp(1.1rem, 3vw, 1.4rem)',
                 fontWeight: 700,
-                color: 'var(--mqds-ink)',
+                color: 'var(--mqds-text)',
               }}
             >
               {ticket.topic}
-            </h1>
+            </h3>
           </div>
           <Badge tone={badgeTone}>{badgeLabel}</Badge>
         </div>
@@ -291,9 +256,9 @@ export const QueueTrackerPage: React.FC = () => {
             <div
               style={{
                 padding: '14px 16px',
-                border: '1px solid #dacbe7',
+                border: '1px solid var(--request-detail-divider)',
                 borderRadius: 8,
-                background: '#f1e8f6',
+                background: 'var(--mqds-hover)',
               }}
             >
               <p
@@ -301,7 +266,7 @@ export const QueueTrackerPage: React.FC = () => {
                   margin: '0 0 6px',
                   fontSize: '0.78rem',
                   fontWeight: 650,
-                  color: 'var(--mqds-muted-ink)',
+                  color: 'var(--mqds-muted)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                 }}
@@ -313,7 +278,7 @@ export const QueueTrackerPage: React.FC = () => {
                   margin: 0,
                   fontSize: '0.9rem',
                   lineHeight: 1.5,
-                  color: 'var(--mqds-ink)',
+                  color: 'var(--mqds-text)',
                   whiteSpace: 'pre-wrap',
                 }}
               >
@@ -383,20 +348,23 @@ export const QueueTrackerPage: React.FC = () => {
             gap: 12,
             marginTop: 20,
             paddingTop: 16,
-            borderTop: '1px solid #dacbe7',
+            borderTop: '1px solid var(--request-detail-divider)',
             flexWrap: 'wrap',
           }}
         >
           {!isClosed && (
             <Button
               variant="danger-subtle"
-              onClick={() => setIsCancelModalOpen(true)}
+              onClick={() => {
+                resetCancellation()
+                setIsCancelModalOpen(true)
+              }}
               disabled={isCancelling}
             >
               Cancel request
             </Button>
           )}
-          <Button onClick={() => navigate('/dashboard')}>Done</Button>
+          <Button onClick={onClose}>Done</Button>
         </div>
       </Card>
 
@@ -420,16 +388,19 @@ export const QueueTrackerPage: React.FC = () => {
               variant="danger"
               disabled={isCancelling}
               onClick={async () => {
-                await updateStatus({ id: currentTicketId, status: 'CANCELLED' })
+                const result = await updateStatus({ id: currentTicketId, status: 'CANCELLED' })
+                if ('error' in result) return
                 setIsCancelModalOpen(false)
-                navigate('/dashboard')
+                onClose()
               }}
             >
               {isCancelling ? 'Cancelling…' : 'Cancel request'}
             </Button>
           </div>
         }
-      />
-    </main>
+      >
+        {cancellationFailed && <p role="alert" className="request-cancellation-error">Couldn’t cancel this request. Try again.</p>}
+      </Modal>
+    </>
   )
 }

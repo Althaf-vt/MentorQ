@@ -89,13 +89,13 @@ dialog.mqds-notifications-drawer[aria-labelledby][open] { animation: mqds-notifi
   background: var(--mqds-drawer-edge);
   pointer-events: none;
 }
-.mqds-notifications-heading h2 { margin: 0; font-size: clamp(26px, 6vw, 37px); line-height: 1.06; letter-spacing: -.055em; }
+.mqds-notifications-heading h2 { margin: 0; font-size: clamp(26px, 6vw, 37px); line-height: 1.06; letter-spacing: var(--mqds-letter-spacing); }
 .mqds-notifications-heading p { margin: 7px 0 0; color: var(--mqds-drawer-heading-muted); font: 600 .8rem/1.4 var(--mqds-font-mono); }
 .mqds-notification-tools { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
 .mqds-notification-filters { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--mqds-field); }
-.mqds-notification-filters button { padding: 5px 9px; border-radius: 5px; background: transparent; color: var(--mqds-text); }
-.mqds-notification-filters button[aria-pressed="false"]:hover { background: var(--mqds-hover); }
-.mqds-notification-filters button[aria-pressed="true"] { background: var(--mqds-drawer-filter-active); color: var(--mqds-drawer-filter-ink); font-weight: 700; }
+.mqds-notification-filters button { padding: 5px 9px; border-radius: 5px; background-color: transparent; color: var(--mqds-text); }
+.mqds-notification-filters button[aria-pressed="false"]:hover { background-color: var(--mqds-hover); }
+.mqds-notification-filters button[aria-pressed="true"] { background-color: var(--mqds-drawer-filter-active); color: var(--mqds-drawer-filter-ink); font-weight: 700; }
 .mqds-notification-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .mqds-notification-item { padding: 14px; border: 1px solid color-mix(in srgb, var(--mqds-border) 45%, transparent); border-left: 3px solid var(--mqds-border); border-radius: 9px; background: var(--mqds-drawer-card); }
 .mqds-notification-item[data-unread="true"] { border-left-color: var(--mqds-lilac); }
@@ -107,7 +107,7 @@ dialog.mqds-notifications-drawer[aria-labelledby][open] { animation: mqds-notifi
 .mqds-notification-item time { color: var(--mqds-muted); font-size: .77rem; }
 .mqds-notification-item-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
 .mqds-notification-item-actions:not(:empty) { margin-top: 10px; }
-.mqds-notification-read-all, .mqds-notification-mark-read, .mqds-notification-open { background: transparent; padding: 3px 0; color: var(--mqds-text); font-weight: 650; font-size: .82rem; }
+.mqds-notification-read-all, .mqds-notification-mark-read, .mqds-notification-open { background-color: transparent; padding: 3px 0; color: var(--mqds-text); font-weight: 650; font-size: .82rem; }
 .mqds-notification-open { color: var(--mqds-notification-action); }
 .mqds-notification-read-all:not(:disabled):hover, .mqds-notification-mark-read:hover, .mqds-notification-open:hover { text-decoration: underline; text-underline-offset: 3px; }
 .mqds-notification-read-all:disabled { opacity: .54; cursor: default; }
@@ -127,13 +127,13 @@ dialog.mqds-notifications-drawer[aria-labelledby][open] { animation: mqds-notifi
   padding: 0;
   border: 1px solid var(--mqds-drawer-close-border);
   border-radius: 50%;
-  background: transparent;
+  background-color: transparent;
   color: var(--mqds-text);
   font-size: 1.5rem;
   line-height: 1;
   transition: background-color var(--mqds-motion-fast);
 }
-.mqds-notifications-drawer .mqds-notification-close:hover { background: var(--mqds-drawer-close-hover); }
+.mqds-notifications-drawer .mqds-notification-close:hover { background-color: var(--mqds-drawer-close-hover); }
 .mqds-notifications-drawer .mqds-notification-read-all:disabled { cursor: default; }
 dialog.mqds-notifications-drawer[aria-labelledby][open]::backdrop {
   animation: mqds-notification-shade-in var(--mqds-motion-standard) both;

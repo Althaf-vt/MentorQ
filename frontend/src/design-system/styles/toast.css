@@ -38,7 +38,10 @@
   overflow: hidden;
   border: 1px solid var(--mqds-toast-border);
   border-radius: 12px 12px 12px 4px;
-  background: var(--mqds-toast-surface);
+  background:
+    linear-gradient(155deg, #fff2, transparent 68%),
+    color-mix(in srgb, var(--mqds-toast-surface) 84%, transparent);
+  backdrop-filter: blur(8px) saturate(120%);
   box-shadow: var(--mqds-toast-shadow);
   box-sizing: border-box;
   color: var(--mqds-text);
@@ -64,7 +67,9 @@
   place-items: center;
   padding-inline: clamp(8px, 3vw, 14px);
   border-inline-end: 1px dashed var(--toast-color-ink);
-  background: var(--toast-color);
+  background:
+    linear-gradient(155deg, #fff3, transparent 72%),
+    color-mix(in srgb, var(--toast-color) 94%, transparent);
   color: var(--toast-color-ink);
 }
 

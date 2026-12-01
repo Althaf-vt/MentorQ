@@ -1,4 +1,4 @@
-import { forwardRef, useId, useState, type InputHTMLAttributes } from 'react';
+import { forwardRef, useId, useRef, useState, type InputHTMLAttributes } from 'react';
 import { Field, fieldDescription, type FieldContent } from '../Field';
 
 const codeLength = 6;
@@ -19,6 +19,8 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(
     const controlId = id ?? generatedId;
     const code = digitsOnly(value).slice(0, codeLength);
     const [selection, setSelection] = useState({ start: 0, end: 0 });
+    const [editCue, setEditCue] = useState<{ id: number; slots: number[]; deleted: boolean }>();
+    const cueId = useRef(0);
 
     function syncSelection(input: HTMLInputElement) {
       const start = input.selectionStart ?? 0;
@@ -26,11 +28,17 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(
       setSelection({ start, end });
     }
 
-    function updateCode(input: HTMLInputElement, next: string, caret: number) {
+    function updateCode(input: HTMLInputElement, next: string, caret: number, animateEdit = false) {
       if (input.value !== next) input.value = next;
       if (input.selectionStart !== caret || input.selectionEnd !== caret) input.setSelectionRange(caret, caret);
       syncSelection(input);
-      if (next !== value) onValueChange(next);
+      if (next !== value) {
+        if (animateEdit && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const changed = slots.filter(index => code[index] !== next[index]);
+          if (changed.length) setEditCue({ id: ++cueId.current, slots: changed, deleted: next.length < code.length });
+        }
+        onValueChange(next);
+      }
     }
 
     return (
@@ -46,7 +54,11 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(
               const raw = input.value;
               const next = digitsOnly(raw).slice(0, codeLength);
               const caret = digitsOnly(raw.slice(0, input.selectionStart ?? raw.length)).length;
-              updateCode(input, next, Math.min(caret, next.length));
+              const native = event.nativeEvent as InputEvent;
+              const userEdit = native.isTrusted && !native.isComposing &&
+                (native.inputType?.startsWith('delete') || native.inputType === 'insertFromPaste' ||
+                  (native.inputType === 'insertText' && native.data?.length === 1));
+              updateCode(input, next, Math.min(caret, next.length), userEdit);
             }}
             onPaste={event => {
               onPaste?.(event);
@@ -55,7 +67,7 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(
               // A complete code replaces the current code, even if it is already filled.
               if (pasted.length < codeLength) return;
               event.preventDefault();
-              updateCode(event.currentTarget, pasted.slice(0, codeLength), codeLength);
+              updateCode(event.currentTarget, pasted.slice(0, codeLength), codeLength, event.nativeEvent.isTrusted);
             }}
             onFocus={event => { syncSelection(event.currentTarget); onFocus?.(event); }}
             onSelect={event => { syncSelection(event.currentTarget); onSelect?.(event); }}
@@ -75,6 +87,9 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(
                 data-active={selection.start === selection.end && index === Math.min(selection.start, code.length, codeLength - 1)}
                 data-selected={index >= selection.start && index < selection.end}>
                 {code[index] ?? ''}
+                {editCue?.slots.includes(index) && (
+                  <i key={editCue.id} className="mqds-otp-edit-cue" data-deleted={editCue.deleted} />
+                )}
               </span>
             ))}
           </div>

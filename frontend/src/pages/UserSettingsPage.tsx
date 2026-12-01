@@ -1,19 +1,12 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
-import {
-  User as UserIcon,
-  Settings,
-  Sliders,
-  CheckCircle,
-  Camera,
-  Trash2,
-  Loader2,
-  Sun,
-  Moon,
-} from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { CheckCircle, CircleAlert, Pencil, Sliders, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from 'react-router-dom'
 import * as z from 'zod'
-import { useAppSelector, useAppDispatch } from '@/store/hooks'
+import { Avatar, Button, Input, Textarea } from '@/design-system'
+import { useAppDispatch } from '@/store/hooks'
+import { useRoleAuth } from '@/store/hooks/useRoleAuth'
 import {
   useGetMeQuery,
   useUpdateMeMutation,
@@ -22,475 +15,333 @@ import {
 } from '@/store/api/authApi'
 import { useGetStudentTicketsQuery, useGetMentorTicketsQuery } from '@/store/api/ticketApi'
 import { updateUser } from '@/store/slices/authSlice'
-import { Link } from 'react-router-dom'
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Input,
-  SocialLinks,
-  Textarea,
-  lightTheme,
-} from '@/design-system'
 import { useThemeStore } from '@/store/themeStore'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string)?.replace('/api/v1', '') || 'http://localhost:3133'
+const photoTypes = ['image/jpeg', 'image/png', 'image/webp']
+const socialProfiles = [
+  { id: 'github', label: 'GitHub', placeholder: 'https://github.com/username' },
+  { id: 'linkedin', label: 'LinkedIn', placeholder: 'https://linkedin.com/in/username' },
+] as const
 
 const settingsSchema = z.object({
-  fullName: z.string().min(1, 'Full name is required'),
-  bio: z.string().max(300, 'Bio must be less than 300 characters').optional().or(z.literal('')),
+  fullName: z.string().trim().min(1, 'Full name is required'),
+  bio: z.string().trim().max(300, 'Keep your bio to 300 characters or fewer'),
   socialLinks: z.object({
-    linkedin: z.string()
-      .regex(/^https:\/\/(www\.)?linkedin\.com\/.*/, 'Must be a valid LinkedIn profile URL')
-      .optional().or(z.literal('')),
-    github: z.string()
-      .regex(/^https:\/\/(www\.)?github\.com\/.*/, 'Must be a valid GitHub profile URL')
-      .optional().or(z.literal('')),
-  }).optional(),
+    linkedin: z.string().trim()
+      .regex(/^https:\/\/(www\.)?linkedin\.com\/.+/, 'Enter a valid LinkedIn profile URL')
+      .or(z.literal('')),
+    github: z.string().trim()
+      .regex(/^https:\/\/(www\.)?github\.com\/.+/, 'Enter a valid GitHub profile URL')
+      .or(z.literal('')),
+  }),
 })
 
 type SettingsFormValues = z.infer<typeof settingsSchema>
+type Notice = { text: string; error?: boolean }
 
-export const UserSettingsPage: React.FC = () => {
+export function UserSettingsPage() {
   const dispatch = useAppDispatch()
-  const { user } = useAppSelector((s) => s.auth)
-  const { data: sUser, refetch } = useGetMeQuery()
-  const [updateMe, { isLoading }] = useUpdateMeMutation()
+  const { user } = useRoleAuth()
+  const { data: profile, isLoading: isProfileLoading } = useGetMeQuery()
+  const [updateMe, { isLoading: isSaving }] = useUpdateMeMutation()
   const [uploadAvatar, { isLoading: isUploading }] = useUploadAvatarMutation()
   const [deleteAvatar, { isLoading: isDeleting }] = useDeleteAvatarMutation()
-  const [success, setSuccess] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const photoButtonRef = useRef<HTMLButtonElement>(null)
+  const restorePhotoFocus = useRef(false)
+  const editButtonRef = useRef<HTMLButtonElement>(null)
+  const restoreEditFocus = useRef(false)
 
-  const { theme, setTheme } = useThemeStore()
+  const { theme, toggleTheme } = useThemeStore()
+  const dark = theme === 'dark'
+  const isMentor = user?.role === 'MENTOR'
+  const { data: studentTickets } = useGetStudentTicketsQuery(undefined, { skip: isMentor })
+  const { data: mentorTickets } = useGetMentorTicketsQuery(undefined, { skip: !isMentor })
+  const completedTickets = (isMentor ? mentorTickets : studentTickets)?.filter(ticket => ticket.status === 'COMPLETED') ?? []
+  const totalMinutes = completedTickets.reduce(
+    (minutes, ticket) => minutes + (ticket.actual_time_spent_minutes || ticket.requested_minutes || 0),
+    0,
+  )
 
-  // Query completed sessions for student-profile-summary statistics
-  const { data: studentTickets = [] } = useGetStudentTicketsQuery(undefined, {
-    skip: user?.role === 'MENTOR',
-  })
-  const { data: mentorTickets = [] } = useGetMentorTicketsQuery(undefined, {
-    skip: user?.role !== 'MENTOR',
-  })
-
-  const tickets = user?.role === 'MENTOR' ? mentorTickets : studentTickets
-  const { completedCount, totalMinutes } = useMemo(() => {
-    const completed = tickets.filter((t) => t.status === 'COMPLETED')
-    const mins = completed.reduce(
-      (acc, t) => acc + (t.actual_time_spent_minutes || t.requested_minutes || 0),
-      0
-    )
-    return { completedCount: completed.length, totalMinutes: mins }
-  }, [tickets])
-
-  const currentUser = sUser?.data || user
+  const currentUser = profile?.data ?? user
+  const fullName = currentUser?.fullName || 'User'
+  const avatarUrl = currentUser?.avatarUrl
+  const avatarSrc = avatarUrl && (avatarUrl.startsWith('http') ? avatarUrl : API_BASE + avatarUrl)
+  const photoBusy = isUploading || isDeleting
+  const editingBusy = photoBusy || isSaving
 
   const {
     register,
     handleSubmit,
     reset,
-    watch,
-    formState: { errors, isDirty },
-  } = useForm<SettingsFormValues>({
-    resolver: zodResolver(settingsSchema),
-    defaultValues: {
-      fullName: '',
-      bio: '',
-      socialLinks: {
-        linkedin: '',
-        github: '',
-      },
-    },
-  })
+    setFocus,
+    formState: { dirtyFields, errors, isDirty },
+  } = useForm<SettingsFormValues>({ resolver: zodResolver(settingsSchema) })
 
   useEffect(() => {
-    if (currentUser) {
-      reset({
-        fullName: currentUser.fullName || '',
-        bio: currentUser.bio || '',
-        socialLinks: {
-          linkedin: currentUser.socialLinks?.linkedin || '',
-          github: currentUser.socialLinks?.github || '',
-        },
-      })
+    if (editing) {
+      setFocus('fullName')
+    } else if (restoreEditFocus.current) {
+      editButtonRef.current?.focus()
+      restoreEditFocus.current = false
     }
-  }, [
-    currentUser?.fullName,
-    currentUser?.bio,
-    currentUser?.socialLinks?.linkedin,
-    currentUser?.socialLinks?.github,
-    reset,
-  ])
+  }, [editing, setFocus])
 
-  const showSuccess = (msg: string) => {
-    setSuccess(msg)
-    setTimeout(() => setSuccess(null), 3000)
+  useEffect(() => {
+    if (!photoBusy && restorePhotoFocus.current) {
+      photoButtonRef.current?.focus()
+      restorePhotoFocus.current = false
+    }
+  }, [photoBusy, avatarUrl])
+
+  const startEditing = () => {
+    reset({
+      fullName: currentUser?.fullName ?? '',
+      bio: currentUser?.bio ?? '',
+      socialLinks: {
+        github: currentUser?.socialLinks?.github ?? '',
+        linkedin: currentUser?.socialLinks?.linkedin ?? '',
+      },
+    })
+    setNotice(null)
+    setEditing(true)
   }
 
-  const handleSave = async (data: SettingsFormValues) => {
+  const stopEditing = () => {
+    restoreEditFocus.current = true
+    setEditing(false)
+  }
+
+  const saveProfile = async (values: SettingsFormValues) => {
+    if (!isDirty || editingBusy) return
+    setNotice(null)
+
     try {
-      const res = await updateMe({
-        fullName: data.fullName,
-        bio: data.bio,
-        socialLinks: {
-          linkedin: data.socialLinks?.linkedin || undefined,
-          github: data.socialLinks?.github || undefined,
-        },
+      const result = await updateMe({
+        fullName: dirtyFields.fullName ? values.fullName : undefined,
+        bio: dirtyFields.bio ? values.bio : undefined,
+        socialLinks: dirtyFields.socialLinks ? {
+          github: values.socialLinks.github || undefined,
+          linkedin: values.socialLinks.linkedin || undefined,
+        } : undefined,
       }).unwrap()
-      if (res.data) {
-        dispatch(updateUser(res.data))
-        refetch()
-        showSuccess('Profile updated successfully!')
-      }
+      dispatch(updateUser(result.data))
+      stopEditing()
+      setNotice({ text: 'Profile saved.' })
     } catch {
-      setSuccess('Failed to update profile.')
+      setNotice({ text: 'Couldn’t save your profile. Check your changes and try again.', error: true })
     }
   }
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const changePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || editingBusy) return
 
+    if (!photoTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setNotice({ text: 'Choose a JPG, PNG or WebP image up to 5 MB.', error: true })
+      return
+    }
+
+    setNotice(null)
     try {
-      const res = await uploadAvatar(file).unwrap()
-      if (res.data) {
-        dispatch(updateUser(res.data))
-        showSuccess('Photo uploaded successfully!')
-      }
+      const result = await uploadAvatar(file).unwrap()
+      dispatch(updateUser(result.data))
+      setNotice({ text: 'Profile photo updated.' })
     } catch {
-      setSuccess('Failed to upload photo.')
+      setNotice({ text: 'Couldn’t upload your photo. Try again.', error: true })
     }
-
-    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  const handleAvatarDelete = async () => {
+  const removePhoto = async () => {
+    setNotice(null)
     try {
-      const res = await deleteAvatar().unwrap()
-      if (res.data) {
-        dispatch(updateUser(res.data))
-        showSuccess('Photo removed successfully!')
-      }
+      const result = await deleteAvatar().unwrap()
+      dispatch(updateUser({ ...result.data, avatarUrl: undefined }))
+      restorePhotoFocus.current = true
+      setNotice({ text: 'Profile photo removed.' })
     } catch {
-      setSuccess('Failed to remove photo.')
+      setNotice({ text: 'Couldn’t remove your photo. Try again.', error: true })
     }
   }
-
-  const resolveAvatarUrl = (url?: string) => {
-    if (!url) return null
-    if (url.startsWith('http')) return url
-    return `${API_BASE}${url}`
-  }
-
-  const avatarSrc = resolveAvatarUrl(currentUser?.avatarUrl)
-  const watchedSocials = watch('socialLinks')
 
   return (
-    <main className="preview-main font-body pt-8 md:pt-18 pb-20">
-      <div className="max-w-4xl mx-auto flex flex-col md:flex-row gap-8">
-        {/* Navigation Sidebar */}
-        <aside className="w-full md:w-56 shrink-0 space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--mqds-primary)] flex items-center justify-center text-white shadow-xs">
-              <Settings className="w-5 h-5" />
+    <main className="preview-main user-settings-page font-body">
+      <header className="user-settings-header">
+        <h1 className="preview-page-title">Settings</h1>
+        <div className="settings-header-actions">
+          {isMentor && (
+            <Link to="/mentor/configuration" className="settings-mentor-link">
+              <Sliders aria-hidden="true" />
+              Mentor configuration
+            </Link>
+          )}
+          <button
+            type="button"
+            className="settings-theme-switch"
+            role="switch"
+            aria-checked={dark}
+            aria-label="Dark mode"
+            onClick={event => toggleTheme(event.currentTarget)}
+          >
+            <ThemeToggle isDark={dark} decorative />
+          </button>
+        </div>
+      </header>
+
+      <div className="settings-identity">
+        <div className="settings-person">
+          <div className="settings-photo-actions" role="group" aria-label="Profile photo">
+            <Avatar name={fullName} src={avatarSrc} size="lg" />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={photoTypes.join(',')}
+              hidden
+              onChange={changePhoto}
+            />
+            <button
+              type="button"
+              ref={photoButtonRef}
+              className="settings-icon-action"
+              aria-label={avatarUrl ? 'Change profile photo' : 'Upload profile photo'}
+              title={avatarUrl ? 'Change profile photo' : 'Upload profile photo'}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={editingBusy}
+            >
+              <Pencil aria-hidden="true" />
+            </button>
+            {avatarUrl && (
+              <button
+                type="button"
+                className="settings-icon-action settings-photo-remove"
+                aria-label="Remove profile photo"
+                title="Remove profile photo"
+                onClick={removePhoto}
+                disabled={editingBusy}
+              >
+                <Trash2 aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <p className="settings-person-name">{fullName}</p>
+        </div>
+
+        <section className="settings-activity" aria-labelledby="settings-activity-title">
+          <h2 id="settings-activity-title">Session activity</h2>
+          <dl>
+            <div>
+              <dt>{isMentor ? 'Guided' : 'Sessions'}</dt>
+              <dd>{completedTickets.length}</dd>
             </div>
             <div>
-              <p className="font-headline text-sm font-bold text-[var(--mqds-text)]">Settings</p>
-              <p className="text-[10px] font-mono text-[var(--mqds-muted)]">Account &amp; preferences</p>
+              <dt>{isMentor ? 'Mentored' : 'Learned'}</dt>
+              <dd>{totalMinutes}m</dd>
             </div>
-          </div>
+          </dl>
+        </section>
+      </div>
 
-          <nav className="flex flex-row md:flex-col gap-1.5">
-            <span className="px-3.5 py-2 bg-[var(--mqds-hover)] text-[var(--mqds-accent)] rounded-xl font-semibold flex items-center gap-2 text-xs">
-              <UserIcon className="w-4 h-4" />
-              <span>Personal Info</span>
-            </span>
-            {user?.role === 'MENTOR' && (
-              <Link
-                to="/mentor/configuration"
-                className="text-[var(--mqds-muted)] hover:text-[var(--mqds-text)] hover:bg-[var(--mqds-hover)] rounded-xl px-3.5 py-2 flex items-center justify-between text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <Sliders className="w-4 h-4" />
-                  <span>Mentor Config</span>
-                </div>
-              </Link>
-            )}
-          </nav>
+      <div role="status" className={photoBusy || notice ? 'settings-notice' : 'sr-only'} data-error={notice?.error}>
+        {photoBusy ? (
+          <span>{isUploading ? 'Uploading photo…' : 'Removing photo…'}</span>
+        ) : notice && (
+          <>
+            {notice.error ? <CircleAlert aria-hidden="true" /> : <CheckCircle aria-hidden="true" />}
+            <span>{notice.text}</span>
+          </>
+        )}
+      </div>
 
-          {/* Quick Profile Summary in sidebar for desktop */}
-          <div className="hidden md:block pt-2">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--mqds-muted)] mb-2 font-semibold">
-              Session Activity
-            </p>
-            <dl className="student-profile-summary">
-              <div>
-                <dt>{user?.role === 'MENTOR' ? 'Guided' : 'Sessions'}</dt>
-                <dd>{completedCount}</dd>
-              </div>
-              <div>
-                <dt>{user?.role === 'MENTOR' ? 'Mentored' : 'Learned'}</dt>
-                <dd>{totalMinutes}m</dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
-
-        {/* Settings Forms & Appearance */}
-        <section className="flex-1 space-y-6">
-          {success && (
-            <div className="bg-[var(--mqds-hover)] border border-[var(--mqds-border-subtle)] text-[var(--mqds-accent)] rounded-xl p-4 flex items-center gap-3 shadow-xs">
-              <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span className="text-xs font-semibold">{success}</span>
+      <form className="settings-profile" noValidate onSubmit={event => void handleSubmit(saveProfile)(event)}>
+        <div className="settings-profile-grid">
+          <section aria-labelledby="settings-profile-title">
+            <div className="settings-section-heading">
+              <h2 id="settings-profile-title">Profile details</h2>
+              {!editing && (
+                <button
+                  type="button"
+                  ref={editButtonRef}
+                  className="settings-edit-action"
+                  onClick={startEditing}
+                  disabled={isProfileLoading}
+                >
+                  <Pencil aria-hidden="true" />
+                  Edit profile
+                </button>
+              )}
             </div>
-          )}
-
-          {/* Appearance & Theme Switcher Card */}
-          <Card
-            variant="paper"
-            data-mqds={lightTheme}
-            className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-[var(--mqds-border-subtle)] pb-3">
-              <div>
-                <h2 className="font-headline text-sm font-bold text-[var(--mqds-ink)]">
-                  Appearance &amp; Theme
-                </h2>
-                <p className="text-[11px] font-mono text-[var(--mqds-muted-ink)]">
-                  Choose your interface theme. Light mode is the default canvas.
-                </p>
-              </div>
-              <Badge tone="info" className="text-[10px] font-mono">
-                {theme.toUpperCase()} ACTIVE
-              </Badge>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                aria-pressed={theme === 'light'}
-                onClick={() => setTheme('light')}
-                className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                  theme === 'light'
-                    ? 'bg-[#fffdfa] border-[#59388e] ring-2 ring-[#59388e]/20 text-[var(--mqds-ink)]'
-                    : 'bg-[#f8f2fc] border-[#dacbe7] text-[var(--mqds-muted-ink)] hover:border-[#827aa6]'
-                }`}
-              >
-                <Sun className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block text-xs font-semibold text-[var(--mqds-ink)]">
-                    Light Theme
-                  </strong>
-                  <span className="text-[11px] text-[var(--mqds-muted-ink)]">
-                    Ivory ticket surfaces on warm parchment canvas
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={theme === 'dark'}
-                onClick={() => setTheme('dark')}
-                className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                  theme === 'dark'
-                    ? 'bg-[#fffdfa] border-[#59388e] ring-2 ring-[#59388e]/20 text-[var(--mqds-ink)]'
-                    : 'bg-[#f8f2fc] border-[#dacbe7] text-[var(--mqds-muted-ink)] hover:border-[#827aa6]'
-                }`}
-              >
-                <Moon className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block text-xs font-semibold text-[var(--mqds-ink)]">
-                    Dark Theme
-                  </strong>
-                  <span className="text-[11px] text-[var(--mqds-muted-ink)]">
-                    Midnight velvet backdrop with glowing lavender accents
-                  </span>
-                </div>
-              </button>
-            </div>
-          </Card>
-
-          {/* Profile Photo Section */}
-          <Card
-            variant="paper"
-            data-mqds={lightTheme}
-            className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-4"
-          >
-            <h2 className="font-headline text-sm font-bold text-[var(--mqds-ink)] border-b border-[var(--mqds-border-subtle)] pb-3">
-              Profile Photo
-            </h2>
-            <div className="flex items-center gap-6">
-              <div className="relative group">
-                <Avatar
-                  name={currentUser?.fullName || 'User'}
-                  src={avatarSrc || undefined}
-                  size="lg"
-                />
-                {(isUploading || isDeleting) && (
-                  <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
-                    <Loader2 className="w-6 h-6 text-white animate-spin" />
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={handleAvatarUpload}
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploading || isDeleting}
-                    className="flex items-center gap-2 !px-3.5 !py-2 !min-h-0 text-xs"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>{currentUser?.avatarUrl ? 'Change Photo' : 'Upload Photo'}</span>
-                  </Button>
-                  {currentUser?.avatarUrl && (
-                    <Button
-                      type="button"
-                      variant="danger-subtle"
-                      onClick={handleAvatarDelete}
-                      disabled={isUploading || isDeleting}
-                      className="flex items-center gap-2 !px-3.5 !py-2 !min-h-0 text-xs"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remove</span>
-                    </Button>
-                  )}
-                </div>
-                <p className="text-[11px] font-mono text-[var(--mqds-muted-ink)]">
-                  JPG, PNG or WEBP. Maximum file size 5 MB.
-                </p>
-              </div>
-            </div>
-
-            {/* Mobile / Tablet Activity Tiles */}
-            <div className="md:hidden pt-4 border-t border-[var(--mqds-border-subtle)]">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--mqds-muted-ink)] mb-2 font-semibold">
-                Session Activity
-              </p>
-              <dl className="student-profile-summary">
-                <div>
-                  <dt>{user?.role === 'MENTOR' ? 'Guided' : 'Sessions'}</dt>
-                  <dd>{completedCount}</dd>
-                </div>
-                <div>
-                  <dt>{user?.role === 'MENTOR' ? 'Mentored' : 'Learned'}</dt>
-                  <dd>{totalMinutes}m</dd>
-                </div>
-              </dl>
-            </div>
-          </Card>
-
-          {/* Basic Details Form */}
-          <form
-            onSubmit={handleSubmit(handleSave)}
-            className="space-y-6"
-          >
-            <Card
-              variant="paper"
-              data-mqds={lightTheme}
-              className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-5"
-            >
-              <h2 className="font-headline text-sm font-bold text-[var(--mqds-ink)] border-b border-[var(--mqds-border-subtle)] pb-3">
-                Basic Details
-              </h2>
-              <div className="space-y-4">
-                <Input
-                  label="Full Name"
-                  {...register('fullName')}
-                  error={errors.fullName?.message}
-                />
-
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--mqds-muted-ink)] mb-1 font-mono uppercase tracking-wider">
-                    Email Address
-                  </label>
-                  <input
-                    className="mqds-control text-xs opacity-70 cursor-not-allowed bg-[var(--mqds-surface)]"
-                    type="email"
-                    disabled
-                    value={user?.email || ''}
-                    title="Email managed via Google login"
-                  />
-                </div>
-
+            {editing ? (
+              <div className="settings-fields">
+                <Input label="Name" autoComplete="name" readOnly={isSaving} {...register('fullName')} error={errors.fullName?.message} />
+                <p className="settings-edit-email"><span>Email</span> {currentUser?.email || <span className="mqds-empty-value">Unavailable</span>}</p>
                 <Textarea
                   label="Bio"
-                  rows={3}
-                  placeholder="Share a short bio about your technical interests, stacks, and goals..."
+                  placeholder="Share your interests and what you’re learning."
+                  readOnly={isSaving}
                   {...register('bio')}
                   error={errors.bio?.message}
                 />
               </div>
-            </Card>
-
-            {/* Social Profiles & Directional Link Tiles */}
-            <Card
-              variant="paper"
-              data-mqds={lightTheme}
-              className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-5"
-            >
-              <h2 className="font-headline text-sm font-bold text-[var(--mqds-ink)] border-b border-[var(--mqds-border-subtle)] pb-3">
-                Social Profiles (Optional)
-              </h2>
-              <div className="space-y-4">
-                <Input
-                  label="LinkedIn Profile URL"
-                  type="url"
-                  placeholder="https://linkedin.com/in/username"
-                  {...register('socialLinks.linkedin')}
-                  error={errors.socialLinks?.linkedin?.message}
-                />
-
-                <Input
-                  label="GitHub Profile URL"
-                  type="url"
-                  placeholder="https://github.com/username"
-                  {...register('socialLinks.github')}
-                  error={errors.socialLinks?.github?.message}
-                />
-
-                {/* Directional interactive cursor-tracking tile preview */}
-                {(watchedSocials?.linkedin || watchedSocials?.github) && (
-                  <div className="pt-3 border-t border-[var(--mqds-border-subtle)]">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[var(--mqds-muted-ink)] mb-2">
-                      Profile Tiles Preview
-                    </p>
-                    <SocialLinks
-                      links={{
-                        linkedin: watchedSocials?.linkedin,
-                        github: watchedSocials?.github,
-                      }}
-                      variant="grid"
-                    />
-                  </div>
-                )}
-              </div>
-            </Card>
-
-            {isDirty && (
-              <div className="flex justify-end pt-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={isLoading}
-                  className="flex items-center gap-2"
-                >
-                  <span>{isLoading ? 'Saving...' : 'Save Profile Changes'}</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </Button>
-              </div>
+            ) : (
+              <dl className="settings-detail-rows">
+                <div><dt>Name</dt><dd>{fullName}</dd></div>
+                <div><dt>Email</dt><dd>{currentUser?.email || <span className="mqds-empty-value">Unavailable</span>}</dd></div>
+                <div><dt>Bio</dt><dd className="settings-bio">{currentUser?.bio || <span className="mqds-empty-value">No bio added</span>}</dd></div>
+              </dl>
             )}
-          </form>
-        </section>
-      </div>
+          </section>
+
+          <section aria-labelledby="settings-social-title">
+            <div className="settings-section-heading">
+              <h2 id="settings-social-title">Social profiles</h2>
+            </div>
+            {editing ? (
+              <div className="settings-fields">
+                {socialProfiles.map(({ id, label, placeholder }) => (
+                  <Input
+                    key={id}
+                    label={label}
+                    type="url"
+                    placeholder={placeholder}
+                    readOnly={isSaving}
+                    {...register(`socialLinks.${id}`)}
+                    error={errors.socialLinks?.[id]?.message}
+                  />
+                ))}
+              </div>
+            ) : (
+              <dl className="settings-detail-rows">
+                {socialProfiles.map(({ id, label }) => {
+                  const url = currentUser?.socialLinks?.[id]
+                  return (
+                    <div key={id}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {url && settingsSchema.shape.socialLinks.shape[id].safeParse(url).success ? (
+                          <a href={url.trim()} target="_blank" rel="noreferrer">
+                            {url.trim().replace(/^https:\/\/(www\.)?/, '')}
+                          </a>
+                        ) : <span className="mqds-empty-value">No link added</span>}
+                      </dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            )}
+          </section>
+        </div>
+        {editing && (
+          <div className="settings-profile-actions">
+            <Button type="button" variant="text" onClick={stopEditing} disabled={isSaving}>Cancel</Button>
+            <Button type="submit" disabled={!isDirty || editingBusy}>{isSaving ? 'Saving…' : 'Save changes'}</Button>
+          </div>
+        )}
+      </form>
     </main>
   )
 }

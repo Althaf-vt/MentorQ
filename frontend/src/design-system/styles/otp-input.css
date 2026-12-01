@@ -19,6 +19,7 @@
 }
 
 .mqds-otp-slots span {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 48px;
@@ -29,6 +30,26 @@
   font: 750 clamp(1rem, 4vw, 1.4rem)/1 var(--mqds-font-mono);
   font-variant-numeric: tabular-nums;
 }
+.mqds-otp-edit-cue {
+  position: absolute;
+  bottom: var(--mqds-space-xs);
+  width: var(--mqds-space-sm);
+  height: 2px;
+  border-radius: var(--mqds-radius-pill);
+  background: var(--mqds-accent);
+  animation: mqds-otp-cue-in .32s cubic-bezier(.19,.82,.25,1) both;
+}
+.mqds-otp-edit-cue[data-deleted="true"] { animation-name: mqds-otp-cue-out; }
+@keyframes mqds-otp-cue-in {
+  0% { opacity: .7; transform: translateY(4px); }
+  35% { opacity: .95; transform: translateY(0); }
+  100% { opacity: 0; }
+}
+@keyframes mqds-otp-cue-out {
+  from { opacity: .85; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-7px); }
+}
+@media (prefers-reduced-motion: reduce) { .mqds-otp-edit-cue { display: none; } }
 
 .mqds-otp-input[aria-invalid]:not([aria-invalid="false"]) + .mqds-otp-slots span { border-color: var(--mqds-error); }
 .mqds-otp-input:disabled + .mqds-otp-slots { opacity: .58; }

@@ -1,8 +1,31 @@
+@font-face {
+  font-family: 'Clash Grotesk';
+  src: url('../assets/clash-grotesk/ClashGrotesk-Variable.woff2?inline') format('woff2');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --mqds-font: 'Clash Grotesk', 'Segoe UI', sans-serif;
+  --mqds-letter-spacing: normal;
+  --mqds-weight-regular: 400;
+  --mqds-weight-medium: 500;
+  --mqds-weight-semibold: 600;
+  --mqds-weight-bold: 700;
+  --mqds-heading-line-height: 1.15;
+}
+
 [data-mqds] {
   --mqds-ivory: #fffaf0;
   --mqds-lilac: #c8aff7;
   --mqds-peach: #ffae8a;
   --mqds-navy: #272440;
+  --mqds-control-glass: linear-gradient(155deg, #fff3, transparent 72%);
+  --mqds-control-glass-rim: inset 0 1px #fff3;
+  --mqds-card-glass-wash: linear-gradient(125deg,
+    color-mix(in srgb, var(--mqds-surface) 18%, transparent),
+    color-mix(in srgb, var(--mqds-surface) 55%, transparent) 72%);
   --mqds-ticket-surface: #fff9ef;
   --mqds-ticket-heading-background:
     repeating-radial-gradient(ellipse at right top, transparent 0 15px, #85425455 16px 17px, transparent 18px 26px) right top / 145px 100% no-repeat,
@@ -23,8 +46,7 @@
   --mqds-field-paper-border: #9e8972;
   --mqds-muted-ink: #5e526c;
   --mqds-border-subtle: color-mix(in srgb, var(--mqds-muted) 22%, transparent);
-  --mqds-font: Inter, "Segoe UI", sans-serif;
-  --mqds-font-mono: ui-monospace, Consolas, monospace;
+  --mqds-font-mono: var(--mqds-font);
   --mqds-font-small: .875rem;
   --mqds-font-title: clamp(1.65rem, 5vw, 2.5rem);
   --mqds-space-xs: 4px;
@@ -49,6 +71,13 @@
   --mqds-text: #f4f7f2;
   --mqds-muted: #cbc6df;
   --mqds-accent: #c5baff;
+  --mqds-dark-card-glass:
+    linear-gradient(125deg,
+      color-mix(in srgb, var(--mqds-surface) 18%, transparent),
+      color-mix(in srgb, var(--mqds-surface) 55%, transparent) 72%),
+    radial-gradient(ellipse at 8% 0, color-mix(in srgb, var(--mqds-lilac) 17%, transparent), transparent 72%),
+    color-mix(in srgb, var(--mqds-canvas) 66%, transparent);
+  --mqds-dark-card-glass-rim: color-mix(in srgb, var(--mqds-lilac) 30%, transparent);
   --mqds-border: #89839b;
   --mqds-field: #302c4c;
   --mqds-field-border: #827aa6;
@@ -66,6 +95,7 @@
 [data-mqds="light"] {
   --mqds-canvas: #f4efe8;
   --mqds-surface: var(--mqds-ivory);
+  --mqds-light-card-glass-tint: radial-gradient(ellipse at 8% 0, color-mix(in srgb, var(--mqds-lilac) 33%, transparent), transparent 75%);
   --mqds-text: var(--mqds-ink);
   --mqds-muted: var(--mqds-muted-ink);
   --mqds-accent: #59388e;

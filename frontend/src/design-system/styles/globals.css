@@ -1,20 +1,24 @@
 @import './variables.css';
+@import './theme-transition.css';
 @import './cards.css';
 @import './notifications.css';
 @import './toast.css';
 @import './authentication-form.css';
 @import './session-request-form.css';
 @import './ticket-modal.css';
+@import './overlay-glass.css';
 @import './otp-input.css';
 @import './select.css';
-@import './empty-state.css';
 @import './table.css';
 @import './logo-block-loader.css';
 @import './skeleton.css';
 @import './calendar.css';
 @import './social-links.css';
+@import './empty-state.css';
 @import './card-tilt.css';
 @import './document-folder.css';
+@import './expanding-search-dock.css';
+@import './text-input-animation.css';
 
 .mqds-button, .mqds-control, .mqds-checkbox, .mqds-badge, .mqds-avatar, .mqds-card, .mqds-tooltip, .mqds-modal, .mqds-loader {
   box-sizing: border-box;
@@ -29,36 +33,39 @@
   padding: 8px 14px;
   border: 1px solid transparent;
   border-radius: var(--mqds-radius-control);
-  background: var(--mqds-primary);
+  background-color: var(--mqds-primary);
+  background-image: var(--mqds-control-glass);
+  box-shadow: var(--mqds-control-glass-rim);
+  backdrop-filter: blur(6px) saturate(120%);
   color: #fff;
   font-size: var(--mqds-font-small);
-  font-weight: 700;
+  font-weight: var(--mqds-weight-medium);
   line-height: 1.3;
   cursor: pointer;
   transition: background-color var(--mqds-motion-fast), color var(--mqds-motion-fast), transform var(--mqds-motion-fast) var(--mqds-ease-out);
 }
 .mqds-button[data-variant="primary"] { clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
-.mqds-button[data-variant="primary"]:hover { background: var(--mqds-primary-hover); }
-.mqds-button[data-variant="secondary"] { background: transparent; color: var(--mqds-text); border-color: var(--mqds-border); }
-.mqds-button[data-variant="secondary"]:hover, .mqds-button[data-variant="text"]:hover { background: var(--mqds-hover); }
-.mqds-button[data-variant="danger"] { background: var(--mqds-danger); color: #fff; }
-.mqds-button[data-variant="danger"]:hover { background: var(--mqds-danger-hover); }
+.mqds-button[data-variant="primary"]:hover { background-color: var(--mqds-primary-hover); }
+.mqds-button[data-variant="secondary"] { background-color: transparent; color: var(--mqds-text); border-color: var(--mqds-border); }
+.mqds-button[data-variant="secondary"]:hover, .mqds-button[data-variant="text"]:hover { background-color: var(--mqds-hover); }
+.mqds-button[data-variant="danger"] { background-color: var(--mqds-danger); color: #fff; }
+.mqds-button[data-variant="danger"]:hover { background-color: var(--mqds-danger-hover); }
 .mqds-button[data-variant="danger-subtle"] {
   border: 0;
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
-  background: var(--mqds-warning-surface);
+  background-color: var(--mqds-warning-surface);
   color: var(--mqds-danger-hover);
   box-shadow: inset 0 0 0 1px var(--mqds-danger-border);
 }
 @media (hover: hover) {
   .mqds-button[data-variant="danger-subtle"]:hover:not(:disabled) {
-    background: var(--mqds-danger);
+    background-color: var(--mqds-danger);
     color: var(--mqds-ivory);
     box-shadow: none;
   }
 }
 .mqds-button[data-variant="danger-subtle"]:focus-visible { outline-color: currentColor; outline-offset: -4px; }
-.mqds-button[data-variant="text"] { background: transparent; color: var(--mqds-text); text-decoration: underline; text-underline-offset: 3px; }
+.mqds-button[data-variant="text"] { background-color: transparent; color: var(--mqds-text); text-decoration: underline; text-underline-offset: 3px; }
 .mqds-button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
 .mqds-button:disabled { opacity: .56; cursor: default; }
 .mqds-button:focus-visible, .mqds-control:focus-visible, .mqds-checkbox input:focus-visible, .mqds-modal-close:focus-visible {
@@ -67,7 +74,7 @@
 }
 .mqds-button:is([data-variant="primary"], [data-variant="danger"]):focus-visible { outline-color: #fff; outline-offset: -4px; }
 
-.mqds-field { display: grid; gap: var(--mqds-space-xs); color: var(--mqds-text); font: 650 var(--mqds-font-small)/1.45 var(--mqds-font); }
+.mqds-field { display: grid; gap: var(--mqds-space-xs); color: var(--mqds-text); font: var(--mqds-weight-medium) var(--mqds-font-small)/1.45 var(--mqds-font); }
 .mqds-control {
   width: 100%;
   min-width: 0;
@@ -194,7 +201,7 @@ dialog.mqds-modal[data-variant][data-closing]::backdrop { animation: mqds-shade-
   --mqds-hover: #e9d5ff24;
 }
 .mqds-modal-header { display: flex; justify-content: space-between; align-items: start; gap: var(--mqds-space-lg); }
-.mqds-modal-header h2 { margin: 0; font-size: var(--mqds-font-title); line-height: 1.05; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.mqds-modal-header h2 { margin: 0; font-size: var(--mqds-font-title); line-height: var(--mqds-heading-line-height); letter-spacing: var(--mqds-letter-spacing); overflow-wrap: anywhere; }
 .mqds-modal-close { flex: none; width: 36px; height: 36px; border: 1px solid var(--mqds-modal-border, var(--mqds-paper-border)); border-radius: 50%; background: transparent; color: inherit; font: 1.35rem/1 var(--mqds-font); cursor: pointer; }
 .mqds-modal-close:hover { background: var(--mqds-hover); }
 .mqds-modal-description { margin: var(--mqds-space-sm) 0 var(--mqds-space-lg); line-height: 1.5; }

@@ -1,307 +1,310 @@
-import React, { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useRef, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
-import {
-  Sliders,
-  Clock,
-  Calendar as CalendarIcon,
-  CheckCircle,
-  AlertCircle,
-  User as UserIcon,
-} from 'lucide-react'
+import { CheckCircle, CircleAlert, Pencil, Signal, UserRound, Wifi, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import * as z from 'zod'
+import { Button, Calendar, Input } from '@/design-system'
+import { PillSwitch } from '@/components/ui/pill-switch'
 import { useGetMyMentorProfileQuery, useUpdateMyMentorProfileMutation } from '@/store/api/mentorApi'
-import {
-  Badge,
-  Button,
-  Calendar,
-  Card,
-  Input,
-  lightTheme,
-} from '@/design-system'
+import type { MentorProfile } from '@/types/auth.types'
+
+const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+function minutesSinceMidnight(time: string) {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
 
 const mentorConfigSchema = z.object({
   is_online: z.boolean(),
-  daily_available_minutes: z.number().min(15).max(1440),
+  daily_available_minutes: z.number({ error: 'Enter the number of minutes.' })
+    .int('Enter a whole number of minutes.')
+    .min(15, 'Enter at least 15 minutes.')
+    .max(1440, 'Enter no more than 1,440 minutes.'),
   operating_hours: z.object({
-    start: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Start time must be in HH:mm format (e.g. 09:00)'),
-    end: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'End time must be in HH:mm format (e.g. 17:00)'),
+    start: z.string().regex(timePattern, 'Enter a start time.'),
+    end: z.string().regex(timePattern, 'Enter an end time.'),
     timezone: z.string(),
-  }).refine(data => {
-    if (!data.start || !data.end) return true
-    const [startH, startM] = data.start.split(':').map(Number)
-    const [endH, endM] = data.end.split(':').map(Number)
-    return startH < endH || (startH === endH && startM < endM)
-  }, { message: 'Start time must be before end time', path: ['start'] }),
-  expertise_tags: z.array(z.string()),
-}).refine(data => {
-  if (!data.operating_hours.start || !data.operating_hours.end) return true
-  const [startH, startM] = data.operating_hours.start.split(':').map(Number)
-  const [endH, endM] = data.operating_hours.end.split(':').map(Number)
-  const totalMinutes = (endH * 60 + endM) - (startH * 60 + startM)
-  return data.daily_available_minutes <= totalMinutes
-}, { message: 'Daily availability cannot exceed total operating hours window', path: ['daily_available_minutes'] })
+  }).refine(
+    ({ start, end }) => !timePattern.test(start) || !timePattern.test(end) || start < end,
+    { message: 'Start time must be before end time.', path: ['start'] },
+  ),
+}).refine(({ operating_hours: { start, end }, daily_available_minutes }) => {
+  if (!timePattern.test(start) || !timePattern.test(end) || start >= end) return true
+  return daily_available_minutes <= minutesSinceMidnight(end) - minutesSinceMidnight(start)
+}, { message: 'The daily limit must fit within your operating hours.', path: ['daily_available_minutes'] })
 
 type MentorConfigFormValues = z.infer<typeof mentorConfigSchema>
+type ConfigurationProfile = Partial<MentorProfile> & {
+  isOnline?: boolean
+  dailyAvailableMinutes?: number
+  operatingHours?: Partial<MentorConfigFormValues['operating_hours']>
+}
 
-export const MentorConfigurationPage: React.FC = () => {
-  const { data: profileData, refetch } = useGetMyMentorProfileQuery()
-  const [updateProfile, { isLoading }] = useUpdateMyMentorProfileMutation()
+function formValues(profile: ConfigurationProfile): MentorConfigFormValues {
+  const hours = profile.operatingHours ?? profile.operating_hours
+  return {
+    is_online: profile.isOnline ?? profile.is_online ?? false,
+    daily_available_minutes: profile.dailyAvailableMinutes ?? profile.daily_available_minutes ?? 90,
+    operating_hours: {
+      start: hours?.start || '09:00',
+      end: hours?.end || '18:00',
+      timezone: hours?.timezone || 'Asia/Kolkata',
+    },
+  }
+}
+
+export function MentorConfigurationPage() {
+  const { data, isFetching, isError, refetch } = useGetMyMentorProfileQuery()
+  const [updateProfile, { isLoading: isSaving }] = useUpdateMyMentorProfileMutation()
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date>(() => new Date())
+  const [editing, setEditing] = useState(false)
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => new Date())
+  const editButton = useRef<HTMLButtonElement>(null)
+  const returnToEditButton = useRef(false)
+  const profile = data?.data
 
   const {
     register,
     handleSubmit,
     setValue,
-    watch,
+    setFocus,
+    control,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, dirtyFields, isDirty },
   } = useForm<MentorConfigFormValues>({
     resolver: zodResolver(mentorConfigSchema),
-    defaultValues: {
-      is_online: true,
-      daily_available_minutes: 90,
-      operating_hours: {
-        start: '09:00',
-        end: '18:00',
-        timezone: 'Asia/Kolkata',
-      },
-      expertise_tags: [],
-    },
+    defaultValues: formValues({}),
   })
 
-  const isOnline = watch('is_online')
-  const dailyMinutes = watch('daily_available_minutes')
-  const operatingStart = watch('operating_hours.start')
-  const operatingEnd = watch('operating_hours.end')
+  useEffect(() => {
+    if (profile) reset(formValues(profile), { keepDirtyValues: true })
+  }, [profile, reset])
 
   useEffect(() => {
-    if (profileData?.data) {
-      const p = profileData.data
-      reset({
-        is_online: p.is_online,
-        daily_available_minutes: p.daily_available_minutes || 90,
-        operating_hours: {
-          start: p.operating_hours?.start || '09:00',
-          end: p.operating_hours?.end || '18:00',
-          timezone: p.operating_hours?.timezone || 'Asia/Kolkata',
-        },
-        expertise_tags: p.expertise_tags || [],
-      })
+    if (editing) setFocus('daily_available_minutes')
+    else if (returnToEditButton.current) {
+      editButton.current?.focus()
+      returnToEditButton.current = false
     }
-  }, [profileData, reset])
+  }, [editing, setFocus])
 
-  const handleSave = async (data: MentorConfigFormValues) => {
-    const parsedMinutes = parseInt(String(data.daily_available_minutes), 10)
-    if (isNaN(parsedMinutes) || parsedMinutes < 15 || parsedMinutes > 1440) {
-      setFeedback({ type: 'error', message: 'Daily availability must be between 15 and 1440 minutes.' })
-      return
-    }
+  const [isOnline, dailyMinutes, { start, end, timezone }] = useWatch({
+    control,
+    name: ['is_online', 'daily_available_minutes', 'operating_hours'],
+  })
+
+  function closeEditor() {
+    returnToEditButton.current = editing
+    setEditing(false)
+  }
+
+  function discardChanges() {
+    reset()
+    setFeedback(null)
+    closeEditor()
+  }
+
+  async function saveConfiguration(values: MentorConfigFormValues) {
+    if (!isDirty || !profile || isSaving) return
+    setFeedback(null)
 
     try {
-      await updateProfile({
-        isOnline: data.is_online,
-        dailyAvailability: parsedMinutes,
+      const result = await updateProfile({
+        isOnline: values.is_online,
+        dailyAvailability: values.daily_available_minutes,
         operatingHours: {
-          startTime: data.operating_hours.start,
-          endTime: data.operating_hours.end,
-          timezone: data.operating_hours.timezone,
+          startTime: values.operating_hours.start,
+          endTime: values.operating_hours.end,
+          timezone: values.operating_hours.timezone,
         },
-        expertiseTags: data.expertise_tags,
       }).unwrap()
-      refetch()
-      setFeedback({ type: 'success', message: 'Configuration updated successfully!' })
-      setTimeout(() => setFeedback(null), 3000)
+      reset(formValues(result.data))
+      closeEditor()
+      setFeedback({ type: 'success', message: 'Configuration saved.' })
     } catch {
-      setFeedback({ type: 'error', message: 'Failed to update configuration.' })
+      setFeedback({ type: 'error', message: 'Couldn’t save your configuration. Try again.' })
     }
   }
 
   return (
-    <main className="preview-main font-body pt-8 md:pt-18 pb-20">
-      <div className="max-w-4xl mx-auto flex flex-col md:flex-row gap-8">
-        {/* Navigation Sidebar */}
-        <aside className="w-full md:w-56 shrink-0 space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--mqds-primary)] flex items-center justify-center text-white shadow-xs">
-              <Sliders className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-headline text-sm font-bold text-[var(--mqds-text)]">Configuration</p>
-              <p className="text-[10px] font-mono text-[var(--mqds-muted)]">Mentor operating limits</p>
-            </div>
-          </div>
+    <main className="preview-main mentor-configuration-page font-body">
+      <header className="user-settings-header">
+        <h1 className="preview-page-title">Mentor <span>config</span></h1>
+        <Link to="/mentor/settings" className="settings-mentor-link">
+          <UserRound aria-hidden="true" />
+          Profile settings
+        </Link>
+      </header>
 
-          <nav className="flex flex-row md:flex-col gap-1.5">
-            <Link
-              to="/settings"
-              className="text-[var(--mqds-muted)] hover:text-[var(--mqds-text)] hover:bg-[var(--mqds-hover)] rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs transition-colors"
-            >
-              <UserIcon className="w-4 h-4" />
-              <span>Personal Info</span>
-            </Link>
-            <span className="px-3.5 py-2 bg-[var(--mqds-hover)] text-[var(--mqds-accent)] rounded-xl font-semibold flex items-center gap-2 text-xs">
-              <Sliders className="w-4 h-4" />
-              <span>Mentor Config</span>
-            </span>
-          </nav>
-        </aside>
-
-        {/* Configuration Form & Calendar Preview */}
-        <section className="flex-1 space-y-6">
-          {feedback && (
-            <div
-              className={`border rounded-xl p-4 flex items-center gap-3 text-xs font-semibold shadow-xs ${
-                feedback.type === 'success'
-                  ? 'bg-[var(--mqds-hover)] border-[var(--mqds-border-subtle)] text-[var(--mqds-accent)]'
-                  : 'bg-[var(--mqds-warning-surface)] border-[var(--mqds-danger-border)] text-[var(--mqds-danger)]'
-              }`}
-            >
-              {feedback.type === 'success' ? (
-                <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-              ) : (
-                <AlertCircle className="w-5 h-5 text-[var(--mqds-danger)] shrink-0" />
-              )}
-              <span>{feedback.message}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit(handleSave)} className="space-y-6">
-            {/* Online Status Card */}
-            <Card
-              variant="paper"
-              data-mqds={lightTheme}
-              className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-4"
-            >
-              <h2 className="text-sm font-bold font-headline text-[var(--mqds-ink)] flex items-center gap-2 border-b border-[var(--mqds-border-subtle)] pb-3">
-                <Clock className="w-4 h-4 text-[var(--mqds-accent)]" />
-                <span>Online &amp; Queue Availability</span>
-              </h2>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--mqds-ink)]">
-                    Available for On-Demand Calls
-                  </p>
-                  <p className="text-xs text-[var(--mqds-muted-ink)]">
-                    Students can view you as active and claim tickets into your live focus session.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isOnline}
-                  onClick={() => setValue('is_online', !isOnline, { shouldDirty: true })}
-                  className={`w-12 h-6 rounded-full relative transition-colors focus:outline-none cursor-pointer ${
-                    isOnline ? 'bg-[var(--mqds-primary)]' : 'bg-[var(--mqds-border-subtle)]'
-                  }`}
-                  aria-label="Toggle Online Status"
-                >
-                  <span
-                    className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${
-                      isOnline ? 'right-1' : 'left-1'
-                    }`}
-                  />
-                </button>
+      {profile ? (
+        <form noValidate onSubmit={event => void handleSubmit(saveConfiguration)(event)}>
+          <section className="settings-identity mentor-config-availability" aria-labelledby="mentor-availability-title">
+            <div className="mentor-config-availability-copy">
+              <Signal aria-hidden="true" />
+              <div>
+                <h2 id="mentor-availability-title">On-demand calls</h2>
+                <p id="mentor-availability-description">
+                  {dirtyFields.is_online
+                    ? 'Save changes to update your availability.'
+                    : 'Accept live mentoring requests from students.'}
+                </p>
               </div>
-            </Card>
-
-            {/* Daily Availability Card */}
-            <Card
-              variant="paper"
-              data-mqds={lightTheme}
-              className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-4"
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isOnline}
+              aria-labelledby="mentor-availability-title"
+              aria-describedby="mentor-availability-description"
+              className="settings-theme-switch mentor-config-switch"
+              onClick={() => {
+                setValue('is_online', !isOnline, { shouldDirty: true })
+                setFeedback(null)
+              }}
+              disabled={isSaving}
             >
-              <div className="flex justify-between items-center border-b border-[var(--mqds-border-subtle)] pb-3">
-                <h2 className="text-sm font-bold font-headline text-[var(--mqds-ink)]">
-                  Daily Availability Pool
-                </h2>
-                <span className="text-xs font-mono font-bold text-[var(--mqds-accent)]">
-                  {dailyMinutes} mins
-                </span>
-              </div>
-              <Input
-                label="Maximum Daily Mentoring Minutes"
-                type="number"
-                min={15}
-                max={1440}
-                step={15}
-                {...register('daily_available_minutes', { valueAsNumber: true })}
-                error={errors.daily_available_minutes?.message}
+              <span aria-hidden="true">{isOnline ? 'Online' : 'Offline'}</span>
+              <PillSwitch
+                rightActive={isOnline}
+                trackClassName={
+                  isOnline
+                    ? "bg-zinc-950 border border-emerald-500/45 [[data-mqds='light']_&]:bg-white [[data-mqds='light']_&]:border-emerald-300"
+                    : "bg-zinc-950 border border-zinc-800 [[data-mqds='light']_&]:bg-white [[data-mqds='light']_&]:border-zinc-200"
+                }
+                activeThumbClassName={
+                  isOnline
+                    ? "bg-emerald-500/20 [[data-mqds='light']_&]:bg-emerald-100"
+                    : "bg-zinc-800 [[data-mqds='light']_&]:bg-gray-200"
+                }
+                activeIcon={
+                  isOnline ? (
+                    <Wifi className="w-4 h-4 text-emerald-300 [[data-mqds='light']_&]:text-emerald-700" strokeWidth={1.75} />
+                  ) : (
+                    <WifiOff className="w-4 h-4 text-zinc-300 [[data-mqds='light']_&]:text-gray-700" strokeWidth={1.75} />
+                  )
+                }
+                inactiveIcon={
+                  isOnline ? (
+                    <WifiOff className="w-4 h-4 text-zinc-500 [[data-mqds='light']_&]:text-zinc-400" strokeWidth={1.5} />
+                  ) : (
+                    <Wifi className="w-4 h-4 text-zinc-500 [[data-mqds='light']_&]:text-zinc-400" strokeWidth={1.5} />
+                  )
+                }
               />
-            </Card>
+            </button>
+          </section>
 
-            {/* Operating Hours Card */}
-            <Card
-              variant="paper"
-              data-mqds={lightTheme}
-              className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-4"
-            >
-              <h2 className="text-sm font-bold font-headline text-[var(--mqds-ink)] flex items-center gap-2 border-b border-[var(--mqds-border-subtle)] pb-3">
-                <CalendarIcon className="w-4 h-4 text-[var(--mqds-accent)]" />
-                <span>Operating Hours Window</span>
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Daily Start Time (HH:mm)"
-                  type="time"
-                  {...register('operating_hours.start')}
-                  error={errors.operating_hours?.start?.message}
-                />
-                <Input
-                  label="Daily End Time (HH:mm)"
-                  type="time"
-                  {...register('operating_hours.end')}
-                  error={errors.operating_hours?.end?.message}
-                />
+          <div className="settings-profile settings-profile-grid mentor-config-grid">
+            <section aria-labelledby="mentor-schedule-title">
+              <div className="settings-section-heading">
+                <h2 id="mentor-schedule-title">Mentoring schedule</h2>
+                {!editing && (
+                  <button
+                    type="button"
+                    className="settings-edit-action"
+                    ref={editButton}
+                    disabled={isSaving}
+                    onClick={() => {
+                      setFeedback(null)
+                      setEditing(true)
+                    }}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Edit schedule
+                  </button>
+                )}
               </div>
-            </Card>
 
-            {/* Availability Calendar Schedule Preview Card */}
-            <Card
-              variant="paper"
-              data-mqds={lightTheme}
-              className="p-6 border border-[var(--mqds-paper-border)] shadow-xs space-y-4"
-            >
-              <div className="flex items-center justify-between border-b border-[var(--mqds-border-subtle)] pb-3">
-                <div className="flex items-center gap-2">
-                  <CalendarIcon className="w-4 h-4 text-[var(--mqds-accent)]" />
-                  <h2 className="text-sm font-bold font-headline text-[var(--mqds-ink)]">
-                    Schedule Calendar Preview
-                  </h2>
+              {editing ? (
+                <div className="settings-fields">
+                  <div className="mentor-config-daily-limit">
+                    <Input
+                      label="Daily limit in minutes"
+                      type="number"
+                      min={15}
+                      max={1440}
+                      step={15}
+                      readOnly={isSaving}
+                      {...register('daily_available_minutes', { valueAsNumber: true })}
+                      error={errors.daily_available_minutes?.message}
+                    />
+                  </div>
+                  <div className="mentor-config-times">
+                    <Input
+                      label="Start time"
+                      type="time"
+                      readOnly={isSaving}
+                      {...register('operating_hours.start', { deps: 'daily_available_minutes' })}
+                      error={errors.operating_hours?.start?.message}
+                    />
+                    <Input
+                      label="End time"
+                      type="time"
+                      readOnly={isSaving}
+                      {...register('operating_hours.end', { deps: ['operating_hours.start', 'daily_available_minutes'] })}
+                      error={errors.operating_hours?.end?.message}
+                    />
+                  </div>
+                  <p className="mentor-config-zone">Time zone <span>{timezone}</span></p>
                 </div>
-                <Badge tone="info" className="text-[10px] font-mono">
-                  {operatingStart} - {operatingEnd}
-                </Badge>
-              </div>
-              <p className="text-xs text-[var(--mqds-muted-ink)]">
-                Inspect operating days and session windows across weekly and monthly calendar views.
-              </p>
-              <div className="pt-1">
-                <Calendar
-                  selectedDate={selectedCalendarDate}
-                  onDateSelect={setSelectedCalendarDate}
-                />
-              </div>
-            </Card>
+              ) : (
+                <dl className="settings-detail-rows mentor-config-details">
+                  <div>
+                    <dt>Daily limit</dt>
+                    <dd>{dailyMinutes} min</dd>
+                  </div>
+                  <div>
+                    <dt>Operating hours</dt>
+                    <dd><time>{start}</time> – <time>{end}</time></dd>
+                  </div>
+                  <div>
+                    <dt>Time zone</dt>
+                    <dd>{timezone}</dd>
+                  </div>
+                </dl>
+              )}
 
-            {isDirty && (
-              <div className="flex justify-end pt-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={isLoading}
-                  className="flex items-center gap-2"
-                >
-                  <span>{isLoading ? 'Saving...' : 'Save Configuration'}</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </Button>
+              {(editing || isDirty) && (
+                <div className="settings-profile-actions mentor-config-actions">
+                  <Button type="button" variant="text" onClick={discardChanges} disabled={isSaving}>Cancel</Button>
+                  <Button type="submit" disabled={!isDirty || isSaving}>
+                    {isSaving ? 'Saving…' : 'Save changes'}
+                  </Button>
+                </div>
+              )}
+              <div role="status" className={feedback ? 'settings-notice' : 'sr-only'} data-error={feedback?.type === 'error'}>
+                {feedback && (
+                  <>
+                    {feedback.type === 'success' ? <CheckCircle aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
+                    <span>{feedback.message}</span>
+                  </>
+                )}
               </div>
-            )}
-          </form>
-        </section>
-      </div>
+            </section>
+
+            <section aria-labelledby="mentor-preview-title">
+              <div className="settings-section-heading">
+                <h2 id="mentor-preview-title">Schedule preview</h2>
+                {timePattern.test(start) && timePattern.test(end) && start < end && (
+                  <p className="mentor-config-preview-hours"><time>{start}</time> – <time>{end}</time></p>
+                )}
+              </div>
+              <Calendar
+                className="mentor-config-calendar"
+                selectedDate={selectedCalendarDate}
+                onDateSelect={setSelectedCalendarDate}
+              />
+            </section>
+          </div>
+        </form>
+      ) : (
+        <div className="mentor-config-loading">
+          <p role="status">{isFetching ? 'Loading configuration…' : 'Couldn’t load your configuration.'}</p>
+          {isError && !isFetching && <Button variant="secondary" onClick={() => void refetch()}>Try again</Button>}
+        </div>
+      )}
     </main>
   )
 }
