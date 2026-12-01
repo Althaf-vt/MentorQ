@@ -1,5 +1,5 @@
-﻿import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { CheckCircle, CircleAlert, Moon, Pencil, Sliders, Sun, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { CheckCircle, CircleAlert, Pencil, Sliders, Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'react-router-dom'
@@ -16,6 +16,7 @@ import {
 import { useGetStudentTicketsQuery, useGetMentorTicketsQuery } from '@/store/api/ticketApi'
 import { updateUser } from '@/store/slices/authSlice'
 import { useThemeStore } from '@/store/themeStore'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string)?.replace('/api/v1', '') || 'http://localhost:3133'
 const photoTypes = ['image/jpeg', 'image/png', 'image/webp']
@@ -184,12 +185,10 @@ export function UserSettingsPage() {
             className="settings-theme-switch"
             role="switch"
             aria-checked={dark}
+            aria-label="Dark mode"
             onClick={event => toggleTheme(event.currentTarget)}
           >
-            Dark mode
-            <span className="settings-switch-track" aria-hidden="true">
-              <span className="settings-switch-thumb">{dark ? <Moon /> : <Sun />}</span>
-            </span>
+            <ThemeToggle isDark={dark} decorative />
           </button>
         </div>
       </header>
