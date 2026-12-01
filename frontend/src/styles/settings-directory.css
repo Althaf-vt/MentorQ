@@ -32,13 +32,6 @@
 
 .mentor-directory-views svg { width: 1em; height: 1em; }
 
-.mentor-directory-subtitle {
-  margin: 0 0 var(--mqds-space-md);
-  font-size: clamp(1.75rem, 3vw, 2.75rem);
-  letter-spacing: var(--mqds-letter-spacing);
-  line-height: 1.06;
-}
-
 .mentor-directory-search {
   display: flex;
   flex-wrap: wrap;

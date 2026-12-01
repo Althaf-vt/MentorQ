@@ -126,8 +126,7 @@ export const MentorsDirectoryPage: React.FC = () => {
           />
         </section>
       ) : (
-        <section aria-labelledby="mentors-title">
-          <h2 className="mentor-directory-subtitle" id="mentors-title">Meet the mentors</h2>
+        <section aria-label="Mentors directory">
           <div className="mentor-directory-search">
             <ExpandingSearchDock
               label="Search mentors"
