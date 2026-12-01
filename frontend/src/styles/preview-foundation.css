@@ -68,6 +68,9 @@ html {
 .preview-page-title > span { color: var(--mqds-accent); }
 
 .student-dashboard-hero > div:first-child { min-width: 0; }
+@media (width > 48rem) {
+  .student-dashboard-hero > .orbit { inset-block-start: 24px; }
+}
 @media (max-width: 48rem) {
   .hero.student-dashboard-hero {
     flex-direction: column;
@@ -107,7 +110,7 @@ html {
 }
 .orbit-field {
   position: absolute;
-  inset: 0;
+  inset: -10px 0 10px;
   border-radius: 8px;
   cursor: grab;
   touch-action: none;
@@ -118,6 +121,7 @@ html {
 .orbit-field img { pointer-events: none; }
 
 .orbit-card {
+  --orbit-lilac-tint: 21%;
   position: absolute;
   left: 50%;
   top: 49%;
@@ -125,23 +129,55 @@ html {
   height: 49%;
   z-index: var(--orbit-depth, 0);
 }
+.orbit-card:nth-child(4n + 2) { --orbit-lilac-tint: 14%; }
+.orbit-card:nth-child(4n) { --orbit-lilac-tint: 28%; }
+
 .orbit-card-surface {
+  --orbit-glass-base: var(--mqds-navy);
+  --orbit-glass-fill: 88%;
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
   overflow: hidden;
   border-radius: 9%;
-  border: 1px solid #201d3540;
+  border: 1px solid color-mix(in srgb, var(--mqds-lilac) 35%, transparent);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--mqds-lilac) var(--orbit-lilac-tint), transparent), transparent 68%),
+    color-mix(in srgb, var(--orbit-glass-base) var(--orbit-glass-fill), transparent);
   box-shadow: 0 4px 12px #27203818;
   transition: transform .22s cubic-bezier(.2,.75,.25,1), box-shadow .22s ease;
   pointer-events: none;
+}
+[data-mqds="light"] .orbit-card-surface {
+  --orbit-glass-base: var(--mqds-ivory);
+  border-color: color-mix(in srgb, var(--mqds-accent) 25%, transparent);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .orbit-card-surface {
+    --orbit-glass-fill: 68%;
+    -webkit-backdrop-filter: blur(5px) saturate(90%);
+    backdrop-filter: blur(5px) saturate(90%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .orbit-card-surface {
+    --orbit-glass-fill: 100%;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .orbit-card-surface img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+[data-mqds="light"] .orbit-card-surface img[data-orbit-ink="light"] {
+  filter: brightness(0) saturate(100%) invert(12%) sepia(19%) saturate(1567%) hue-rotate(220deg);
+}
+[data-mqds="dark"] .orbit-card-surface img[data-orbit-ink="dark"] {
+  filter: drop-shadow(0 0 1px #cbc6dfb0);
 }
 .orbit-card-surface::before,
 .orbit-card-surface::after {
@@ -151,33 +187,14 @@ html {
   border-radius: inherit;
 }
 .orbit-card-surface::before {
-  background:
-    radial-gradient(ellipse 72% 57% at 32% 0%, #fffc, #fff6 54%, transparent 100%),
-    radial-gradient(ellipse 62% 29% at 52% 100%, #fff7, transparent 100%),
-    linear-gradient(132deg, transparent 36%, #fff2 37%, transparent 53%);
+  background: radial-gradient(ellipse 95% 64% at 18% -6%, #fff5, #fff1 53%, transparent 90%);
   mix-blend-mode: overlay;
 }
 .orbit-card-surface::after {
   box-shadow:
-    inset 0 1px #fffb,
-    inset 0 0 0 1px #fff5,
-    inset 3px 4px 9px #fff5,
-    inset -4px -6px 10px #30215340;
-}
-.motion {
-  position: absolute;
-  z-index: 40;
-  bottom: 3%;
-  right: 0;
-  background: transparent;
-  border: 1px solid #afa8bd;
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  color: var(--mqds-text);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
+    inset 0 1px #fff8,
+    inset 0 0 0 1px #fff2,
+    inset 0 -2px 4px #19132f26;
 }
 
 @media (hover: hover) {
@@ -261,7 +278,6 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .motion { display: none; }
   .hero-request:hover, .hero-request:hover b, .mentor-request:hover span { transform: none; }
   .row, .row i, .orbit-card-surface, .hero-request { transition: none; }
   .row:hover i { transform: skew(-12deg); }

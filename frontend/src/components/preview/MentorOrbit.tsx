@@ -2,15 +2,48 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { getMentorPrints } from './MentorPrints';
+import reactIcon from '@/assets/orbit/react.svg';
+import nodeIcon from '@/assets/orbit/node-js.svg';
+import expressIcon from '@/assets/orbit/express.svg';
+import javascriptIcon from '@/assets/orbit/javascript.svg';
+import typescriptIcon from '@/assets/orbit/typescript.svg';
+import nestIcon from '@/assets/orbit/nestjs.svg';
+import mongoIcon from '@/assets/orbit/mongodb.svg';
+import postgresIcon from '@/assets/orbit/postgresql.svg';
+import redisIcon from '@/assets/orbit/redis.svg';
+import dockerIcon from '@/assets/orbit/docker.svg';
+import awsIcon from '@/assets/orbit/aws.svg';
+import githubIcon from '@/assets/orbit/github.svg';
+import reduxIcon from '@/assets/orbit/redux.svg';
+import pythonIcon from '@/assets/orbit/python.svg';
+import langchainIcon from '@/assets/orbit/langchain.svg';
+import huggingFaceIcon from '@/assets/orbit/hugging-face.svg';
 
-const ORBIT_RADIUS = { x: 0.92, y: 0.53 };
-const ORBIT_IDLE_SPEED = 0.0002;
-const ORBIT_FRICTION = 340;
+const ORBIT_RADIUS = { x: 1.06, y: 0.64 };
+const ORBIT_IDLE_SPEED = 0.00022;
+const ORBIT_FRICTION = 390;
+
+const ORBIT_ARTWORK: readonly { src: string; ink?: 'light' | 'dark' }[] = [
+  { src: reactIcon },
+  { src: nodeIcon, ink: 'dark' },
+  { src: expressIcon, ink: 'light' },
+  { src: javascriptIcon },
+  { src: typescriptIcon },
+  { src: nestIcon },
+  { src: mongoIcon },
+  { src: postgresIcon },
+  { src: redisIcon },
+  { src: dockerIcon },
+  { src: awsIcon, ink: 'dark' },
+  { src: githubIcon, ink: 'light' },
+  { src: reduxIcon },
+  { src: pythonIcon },
+  { src: langchainIcon },
+  { src: huggingFaceIcon },
+];
 
 interface OrbitPoint {
   x: number;
@@ -62,14 +95,10 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
     speed: ORBIT_IDLE_SPEED,
     direction: 1,
   });
-  const [paused, setPaused] = useState(false);
-
-  const cards = useMemo(() => {
-    if (prints?.length) return [...prints, ...prints];
-
-    const base = getMentorPrints();
-    return Array.from({ length: 16 }, (_, index) => base[index % base.length]);
-  }, [prints]);
+  const cards = useMemo(
+    () => prints?.length ? [...prints, ...prints].map(src => ({ src, ink: undefined })) : ORBIT_ARTWORK,
+    [prints],
+  );
 
   const paint = () => {
     const container = fieldRef.current;
@@ -83,7 +112,7 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
       const position = motionRef.current.angle + (index * 2 * Math.PI) / total;
       const horizontal = Math.cos(position);
       const vertical = Math.sin(position);
-      const depth = -horizontal * 0.86 + vertical * 0.28;
+      const depth = vertical * 0.94 + horizontal * 0.18;
       card.style.transform = `translate(-50%, -50%) translate(${
         horizontal * ORBIT_RADIUS.x * 100
       }%, ${vertical * ORBIT_RADIUS.y * 100}%) scale(${0.95 + depth * 0.065})`;
@@ -121,7 +150,7 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
       motionRef.current.target = motionRef.current.angle;
       motionRef.current.speed = 0;
       paint();
-      if (!paused && !media.matches) {
+      if (!media.matches) {
         frame = window.requestAnimationFrame(tick);
       }
     };
@@ -132,7 +161,7 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
       window.cancelAnimationFrame(frame);
       media.removeEventListener('change', restart);
     };
-  }, [paused, cards.length]);
+  }, [cards.length]);
 
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || dragRef.current) return;
@@ -184,7 +213,7 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
     if (Math.abs(displacement) > 0.002) {
       orbit.direction = Math.sign(displacement);
     }
-    if (paused || reducedMotionRef.current) {
+    if (reducedMotionRef.current) {
       orbit.angle = orbit.target;
       paint();
     }
@@ -214,7 +243,7 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
     orbit.direction = event.key === 'ArrowRight' ? 1 : -1;
     orbit.speed = 0;
     orbit.target += (orbit.direction * Math.PI) / 5;
-    if (paused || reducedMotionRef.current) {
+    if (reducedMotionRef.current) {
       orbit.angle = orbit.target;
       paint();
     }
@@ -235,22 +264,14 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
         onKeyDown={rotateWithKeys}
         ref={fieldRef}
       >
-        {cards.map((src, index) => (
+        {cards.map(({ src, ink }, index) => (
           <div className="orbit-card" key={`${index}-${cards.length}`}>
             <span className="orbit-card-surface">
-              <img src={src} alt="" draggable={false} />
+              <img src={src} data-orbit-ink={ink} alt="" draggable={false} />
             </span>
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        className="motion"
-        onClick={() => setPaused((value) => !value)}
-        aria-label={paused ? 'Play artwork motion' : 'Pause artwork motion'}
-      >
-        {paused ? '\u25B7' : '\u2161'}
-      </button>
     </div>
   );
 }
