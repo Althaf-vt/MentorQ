@@ -162,7 +162,7 @@ export function MentorGallery({
               onClick={(event) => selectMentor(index, event.currentTarget)}
             >
               <img src={mentor.imageUrl} alt="" />
-              <b>{isDirectory ? mentor.name : String(index + 1).padStart(2, '0')}</b>
+              {!isDirectory && <b>{String(index + 1).padStart(2, '0')}</b>}
             </button>
           ))}
         </div>

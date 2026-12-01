@@ -111,18 +111,6 @@
   outline-offset: 1px;
 }
 
-.mentor-directory-gallery .strip b {
-  inset: auto 4px 4px;
-  padding: 2px 6px;
-  border-radius: var(--mqds-radius-pill);
-  color: var(--mqds-ink);
-  background: var(--mqds-ivory);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--mqds-weight-medium);
-}
-
 .preview-main:is(.user-settings-page, .mentor-configuration-page) {
   --settings-inset: clamp(1rem, 3vw, 2rem);
   --settings-rule: color-mix(in srgb, var(--mqds-accent) 22%, transparent);
