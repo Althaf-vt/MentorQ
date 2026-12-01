@@ -499,7 +499,6 @@ dialog.mqds-modal.session-detail { width: min(620px, 94vw); }
 .session-feedback-actions { justify-content: flex-end; }
 .session-feedback-status:not(:empty) { margin-top: 8px; color: var(--mqds-text); font-weight: 650; }
 
-/* --- Student Profile Dialog & Header Actions (ui-preview/student-profile.css + notifications.css) --- */
 dialog.mqds-modal.student-profile-dialog { width: min(470px, 94vw); }
 
 .student-profile-summary {
@@ -511,7 +510,7 @@ dialog.mqds-modal.student-profile-dialog { width: min(470px, 94vw); }
 
 .student-profile-summary > div {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 5px;
   padding: 12px;
   border: 1px solid var(--mqds-border-subtle);
