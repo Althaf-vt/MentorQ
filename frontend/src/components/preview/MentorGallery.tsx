@@ -10,31 +10,37 @@ export interface GalleryMentor {
   ink: string;
   imageUrl: string;
   isOnline?: boolean;
+  rating?: number;
+  hours?: { start: string; end: string };
 }
 
 export interface MentorGalleryProps {
+  variant?: 'showcase' | 'directory';
   mentors?: GalleryMentor[];
   heading?: string;
   favorites?: string[];
+  favoritePending?: boolean;
   onToggleFavorite?: (mentor: GalleryMentor) => void;
   onRequestSession?: (mentor: GalleryMentor) => void;
   actionLabel?: string;
 }
 
 export function MentorGallery({
+  variant = 'showcase',
   mentors,
   heading = 'Meet the mentors',
   favorites = [],
+  favoritePending = false,
   onToggleFavorite,
   onRequestSession,
   actionLabel = 'Request a session',
 }: MentorGalleryProps) {
-  const [active, setActive] = useState(0);
+  const [activeId, setActiveId] = useState<string>();
   const stageRef = useRef<HTMLDivElement>(null);
   const revealRef = useRef<Animation | null>(null);
 
   const items = useMemo<GalleryMentor[]>(() => {
-    if (mentors && mentors.length > 0) return mentors;
+    if (mentors) return mentors;
     const prints = getMentorPrints();
     return MENTOR_PRINT_SPECS.map((spec, index) => ({
       id: spec.name,
@@ -46,8 +52,9 @@ export function MentorGallery({
     }));
   }, [mentors]);
 
-  const safeIndex = active < items.length ? active : 0;
+  const safeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
   const current = items[safeIndex];
+  const isDirectory = variant === 'directory';
 
   if (!current) {
     return null;
@@ -57,6 +64,7 @@ export function MentorGallery({
     favorites.includes(current.id) || favorites.includes(current.name);
 
   const selectMentor = (index: number, thumbnail: HTMLButtonElement) => {
+    setActiveId(items[index].id);
     if (index === safeIndex) return;
     revealRef.current?.cancel();
 
@@ -85,20 +93,11 @@ export function MentorGallery({
         { duration: 680, easing: 'cubic-bezier(.22, 1, .36, 1)' },
       );
     }
-
-    setActive(index);
   };
 
-  return (
-    <section id="mentors">
-      <div className="sectionTitle">
-        <h2 id="mentors-title" tabIndex={-1}>
-          {heading}
-        </h2>
-        <span>{String(items.length).padStart(2, '0')} mentors</span>
-      </div>
+  const gallery = (
       <div
-        className="gallery"
+        className={isDirectory ? 'gallery mentor-directory-gallery' : 'gallery'}
         style={{ backgroundColor: current.paper, color: current.ink }}
       >
         <div className="gallery-stage" ref={stageRef} aria-hidden="true">
@@ -116,6 +115,17 @@ export function MentorGallery({
           <div className="gallery-caption" key={current.id} aria-live="off">
             <small>{current.specialty}</small>
             <h3>{current.name}</h3>
+            {isDirectory && (
+              <div className="mentor-directory-slide-details">
+                <span className="mentor-directory-availability" data-online={current.isOnline}>
+                  {current.isOnline ? 'Available now' : 'Offline'}
+                </span>
+                <span>{current.rating ? `${current.rating.toFixed(1)} rating` : 'New mentor'}</span>
+                {current.hours?.start && current.hours.end && (
+                  <span>{current.hours.start}–{current.hours.end}</span>
+                )}
+              </div>
+            )}
           </div>
           <span className="gallery-announcement" role="status">
             {current.name}, {current.specialty}
@@ -126,6 +136,7 @@ export function MentorGallery({
               className="mentor-favorite"
               data-mqds={darkTheme}
               variant={isFavorite ? 'danger-subtle' : 'secondary'}
+              disabled={favoritePending}
               onClick={() => onToggleFavorite(current)}
             >
               {isFavorite ? 'Remove favorite' : 'Add to favorites'}
@@ -151,11 +162,24 @@ export function MentorGallery({
               onClick={(event) => selectMentor(index, event.currentTarget)}
             >
               <img src={mentor.imageUrl} alt="" />
-              <b>{String(index + 1).padStart(2, '0')}</b>
+              <b>{isDirectory ? mentor.name : String(index + 1).padStart(2, '0')}</b>
             </button>
           ))}
         </div>
       </div>
+  );
+
+  if (isDirectory) return gallery;
+
+  return (
+    <section id="mentors">
+      <div className="sectionTitle">
+        <h2 id="mentors-title" tabIndex={-1}>
+          {heading}
+        </h2>
+        <span>{String(items.length).padStart(2, '0')} mentors</span>
+      </div>
+      {gallery}
     </section>
   );
 }
