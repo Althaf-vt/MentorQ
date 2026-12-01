@@ -1,10 +1,11 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CheckCircle, CircleAlert, Pencil, Signal, UserRound } from 'lucide-react'
+import { CheckCircle, CircleAlert, Pencil, Signal, UserRound, Wifi, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import * as z from 'zod'
 import { Button, Calendar, Input } from '@/design-system'
+import { PillSwitch } from '@/components/ui/pill-switch'
 import { useGetMyMentorProfileQuery, useUpdateMyMentorProfileMutation } from '@/store/api/mentorApi'
 import type { MentorProfile } from '@/types/auth.types'
 
@@ -165,9 +166,33 @@ export function MentorConfigurationPage() {
               disabled={isSaving}
             >
               <span aria-hidden="true">{isOnline ? 'Online' : 'Offline'}</span>
-              <span className="settings-switch-track" aria-hidden="true">
-                <span className="settings-switch-thumb" />
-              </span>
+              <PillSwitch
+                rightActive={isOnline}
+                trackClassName={
+                  isOnline
+                    ? "bg-zinc-950 border border-emerald-500/45 [[data-mqds='light']_&]:bg-white [[data-mqds='light']_&]:border-emerald-300"
+                    : "bg-zinc-950 border border-zinc-800 [[data-mqds='light']_&]:bg-white [[data-mqds='light']_&]:border-zinc-200"
+                }
+                activeThumbClassName={
+                  isOnline
+                    ? "bg-emerald-500/20 [[data-mqds='light']_&]:bg-emerald-100"
+                    : "bg-zinc-800 [[data-mqds='light']_&]:bg-gray-200"
+                }
+                activeIcon={
+                  isOnline ? (
+                    <Wifi className="w-4 h-4 text-emerald-300 [[data-mqds='light']_&]:text-emerald-700" strokeWidth={1.75} />
+                  ) : (
+                    <WifiOff className="w-4 h-4 text-zinc-300 [[data-mqds='light']_&]:text-gray-700" strokeWidth={1.75} />
+                  )
+                }
+                inactiveIcon={
+                  isOnline ? (
+                    <WifiOff className="w-4 h-4 text-zinc-500 [[data-mqds='light']_&]:text-zinc-400" strokeWidth={1.5} />
+                  ) : (
+                    <Wifi className="w-4 h-4 text-zinc-500 [[data-mqds='light']_&]:text-zinc-400" strokeWidth={1.5} />
+                  )
+                }
+              />
             </button>
           </section>
 
