@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PillSwitch } from './pill-switch'
 
 interface ThemeToggleProps {
   className?: string
@@ -32,62 +33,46 @@ export function ThemeToggle({
     }
   }
 
-  const content = (
-    <span className="flex justify-between items-center w-full">
-      <span
-        className={cn(
-          'flex justify-center items-center w-6 h-6 rounded-full transition-transform duration-300 motion-reduce:transition-none',
-          isDark
-            ? 'translate-x-0 bg-zinc-800'
-            : 'translate-x-8 bg-gray-200',
-        )}
-      >
-        {isDark ? (
+  const switchTrack = (
+    <PillSwitch
+      rightActive={!isDark}
+      trackClassName={cn(
+        isDark
+          ? 'bg-zinc-950 border border-zinc-800'
+          : 'bg-white border border-zinc-200',
+        !decorative && 'cursor-pointer',
+        decorative && className,
+      )}
+      activeThumbClassName={isDark ? 'bg-zinc-800' : 'bg-gray-200'}
+      activeIcon={
+        isDark ? (
           <Moon className="w-4 h-4 text-white" strokeWidth={1.5} />
         ) : (
           <Sun className="w-4 h-4 text-gray-700" strokeWidth={1.5} />
-        )}
-      </span>
-      <span
-        className={cn(
-          'flex justify-center items-center w-6 h-6 rounded-full transition-transform duration-300 motion-reduce:transition-none',
-          isDark ? 'bg-transparent' : '-translate-x-8',
-        )}
-      >
-        {isDark ? (
+        )
+      }
+      inactiveIcon={
+        isDark ? (
           <Sun className="w-4 h-4 text-gray-500" strokeWidth={1.5} />
         ) : (
           <Moon className="w-4 h-4 text-black" strokeWidth={1.5} />
-        )}
-      </span>
-    </span>
-  )
-
-  const trackClassName = cn(
-    'flex w-16 h-8 p-1 rounded-full transition-all duration-300 motion-reduce:transition-none',
-    isDark
-      ? 'bg-zinc-950 border border-zinc-800'
-      : 'bg-white border border-zinc-200',
-    !decorative && 'cursor-pointer',
-    className,
+        )
+      }
+    />
   )
 
   if (decorative) {
-    return (
-      <span className={trackClassName} aria-hidden="true">
-        {content}
-      </span>
-    )
+    return switchTrack
   }
 
   return (
     <button
       type="button"
-      className={trackClassName}
+      className={cn('rounded-full cursor-pointer', className)}
       onClick={(event) => handleClick(event.currentTarget)}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
-      {content}
+      {switchTrack}
     </button>
   )
 }
