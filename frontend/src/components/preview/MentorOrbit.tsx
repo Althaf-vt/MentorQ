@@ -65,8 +65,10 @@ export function MentorOrbit({ prints, className }: MentorOrbitProps) {
   const [paused, setPaused] = useState(false);
 
   const cards = useMemo(() => {
-    const base = prints && prints.length > 0 ? prints : getMentorPrints();
-    return [...base, ...base];
+    if (prints?.length) return [...prints, ...prints];
+
+    const base = getMentorPrints();
+    return Array.from({ length: 16 }, (_, index) => base[index % base.length]);
   }, [prints]);
 
   const paint = () => {
