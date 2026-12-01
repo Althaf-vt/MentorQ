@@ -151,11 +151,18 @@ html {
   border-radius: inherit;
 }
 .orbit-card-surface::before {
-  background: linear-gradient(132deg, #fff7, #fff2 27%, transparent 36%, #fff3 37%, transparent 53%);
+  background:
+    radial-gradient(ellipse 72% 57% at 32% 0%, #fffc, #fff6 54%, transparent 100%),
+    radial-gradient(ellipse 62% 29% at 52% 100%, #fff7, transparent 100%),
+    linear-gradient(132deg, transparent 36%, #fff2 37%, transparent 53%);
   mix-blend-mode: overlay;
 }
 .orbit-card-surface::after {
-  box-shadow: inset 0 1px #fff9, inset 0 0 0 1px #fff4, inset 0 -1px #30215326;
+  box-shadow:
+    inset 0 1px #fffb,
+    inset 0 0 0 1px #fff5,
+    inset 3px 4px 9px #fff5,
+    inset -4px -6px 10px #30215340;
 }
 .motion {
   position: absolute;
