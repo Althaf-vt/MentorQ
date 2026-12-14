@@ -41,3 +41,7 @@ litellm_config.yaml
 # UI preview playground
 ui-preview/
 
+
+.opencode/
+
+.ignore
