@@ -1,5 +1,12 @@
+import type {
+  TicketAction,
+  TicketStatusType,
+} from '../constants/tickets.constants.js';
+
+export type { TicketAction };
+
 export interface TicketStatusHistoryItem {
-  status: string;
+  status: TicketStatusType;
   timestamp: Date;
   feedback_note?: string;
 }
@@ -22,7 +29,7 @@ export interface TicketModel {
   topic: string;
   description: string;
   requestedMinutes: number;
-  status: string;
+  status: TicketStatusType;
   scheduledTime?: Date | null;
   actualTimeSpentMinutes: number;
   tags: string[];

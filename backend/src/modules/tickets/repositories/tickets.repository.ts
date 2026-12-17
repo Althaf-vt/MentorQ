@@ -9,6 +9,11 @@ import {
   TicketStatusHistoryItem,
 } from '../types/ticket.type.js';
 import { TicketSchemaMapper } from './mappers/ticket.schema-mapper.js';
+import {
+  TICKET_DEFAULTS,
+  TICKET_STATUS,
+  type TicketStatusType,
+} from '../constants/tickets.constants.js';
 
 @Injectable()
 export class TicketsRepository implements ITicketsRepository {
@@ -21,17 +26,22 @@ export class TicketsRepository implements ITicketsRepository {
       student_id: new Types.ObjectId(input.studentId),
       topic: input.topic,
       description: input.description,
-      requested_minutes: input.requestedMinutes ?? 15,
+      requested_minutes: input.requestedMinutes ?? TICKET_DEFAULTS.REQUESTED_MINUTES,
       tags: input.tags ?? [],
       scheduled_time: input.scheduledTime ?? null,
-      status: 'PENDING',
-      status_history: [{ status: 'PENDING', timestamp: new Date() }],
+      status: TICKET_STATUS.PENDING,
+      status_history: [
+        { status: TICKET_STATUS.PENDING, timestamp: new Date() },
+      ],
     });
     const saved = await newTicket.save();
     return TicketSchemaMapper.toDomain(saved);
   }
 
   async findById(id: string): Promise<TicketModel | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
     const doc = await this.ticketModel.findById(id).exec();
     return doc ? TicketSchemaMapper.toDomain(doc) : null;
   }
@@ -39,7 +49,7 @@ export class TicketsRepository implements ITicketsRepository {
   async findPendingPool(): Promise<TicketModel[]> {
     const docs = await this.ticketModel
       .find({
-        status: 'PENDING',
+        status: TICKET_STATUS.PENDING,
         $or: [{ mentor_id: null }, { mentor_id: { $exists: false } }],
       })
       .sort({ createdAt: 1 })
@@ -48,6 +58,9 @@ export class TicketsRepository implements ITicketsRepository {
   }
 
   async findByStudentId(studentId: string): Promise<TicketModel[]> {
+    if (!Types.ObjectId.isValid(studentId)) {
+      return [];
+    }
     const filter: Record<string, unknown> = {
       student_id: new Types.ObjectId(studentId),
     };
@@ -59,6 +72,9 @@ export class TicketsRepository implements ITicketsRepository {
   }
 
   async findByMentorId(mentorId: string): Promise<TicketModel[]> {
+    if (!Types.ObjectId.isValid(mentorId)) {
+      return [];
+    }
     const filter: Record<string, unknown> = {
       mentor_id: new Types.ObjectId(mentorId),
     };
@@ -74,13 +90,20 @@ export class TicketsRepository implements ITicketsRepository {
     mentorId: string,
     historyEntry: TicketStatusHistoryItem,
   ): Promise<TicketModel | null> {
+    if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(mentorId)) {
+      return null;
+    }
     const updated = await this.ticketModel
-      .findByIdAndUpdate(
-        id,
+      .findOneAndUpdate(
+        {
+          _id: id,
+          status: TICKET_STATUS.PENDING,
+          $or: [{ mentor_id: null }, { mentor_id: { $exists: false } }],
+        },
         {
           $set: {
             mentor_id: new Types.ObjectId(mentorId),
-            status: historyEntry.status,
+            status: TICKET_STATUS.APPROVED,
           },
           $push: { status_history: historyEntry },
         },
@@ -94,13 +117,20 @@ export class TicketsRepository implements ITicketsRepository {
     id: string,
     guidanceMessage: string,
     historyEntry: TicketStatusHistoryItem,
+    allowedFromStatuses: readonly TicketStatusType[],
   ): Promise<TicketModel | null> {
+    if (!Types.ObjectId.isValid(id) || allowedFromStatuses.length === 0) {
+      return null;
+    }
     const updated = await this.ticketModel
-      .findByIdAndUpdate(
-        id,
+      .findOneAndUpdate(
+        {
+          _id: id,
+          status: { $in: allowedFromStatuses },
+        },
         {
           $set: {
-            status: historyEntry.status,
+            status: TICKET_STATUS.COMPLETED,
             guidance_message: guidanceMessage,
           },
           $push: { status_history: historyEntry },
@@ -111,11 +141,15 @@ export class TicketsRepository implements ITicketsRepository {
     return updated ? TicketSchemaMapper.toDomain(updated) : null;
   }
 
-  async updateTicketStatus(
+  async transitionTicketStatus(
     id: string,
-    status: string,
+    status: TicketStatusType,
+    allowedFromStatuses: readonly TicketStatusType[],
     historyEntry?: TicketStatusHistoryItem,
   ): Promise<TicketModel | null> {
+    if (!Types.ObjectId.isValid(id) || allowedFromStatuses.length === 0) {
+      return null;
+    }
     const updateOps: Record<string, unknown> = {
       $set: { status },
     };
@@ -123,21 +157,30 @@ export class TicketsRepository implements ITicketsRepository {
       updateOps.$push = { status_history: historyEntry };
     }
     const updated = await this.ticketModel
-      .findByIdAndUpdate(id, updateOps, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: id, status: { $in: allowedFromStatuses } },
+        updateOps,
+        { returnDocument: 'after' },
+      )
       .exec();
     return updated ? TicketSchemaMapper.toDomain(updated) : null;
   }
 
   async countPending(): Promise<number> {
-    return this.ticketModel.countDocuments({ status: 'PENDING' }).exec();
+    return this.ticketModel.countDocuments({ status: TICKET_STATUS.PENDING }).exec();
   }
 
   async getQueuePosition(ticketId: string): Promise<number> {
+    if (!Types.ObjectId.isValid(ticketId)) {
+      return -1;
+    }
     const ticket = await this.ticketModel.findById(ticketId).exec();
-    if (!ticket || ticket.status !== 'PENDING') return -1;
+    if (!ticket || ticket.status !== TICKET_STATUS.PENDING) {
+      return -1;
+    }
 
     const count = await this.ticketModel.countDocuments({
-      status: 'PENDING',
+      status: TICKET_STATUS.PENDING,
       createdAt: { $lt: ticket.createdAt },
     });
     return count + 1;

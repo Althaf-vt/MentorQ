@@ -1,6 +1,7 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppException, ErrorCode } from '../../../common/exceptions/app.exception.js';
+import type { ActorContext } from '../../../common/types/authenticated-request.type.js';
 import {
   SESSIONS_REPOSITORY,
   type ISessionsRepository,
@@ -13,15 +14,13 @@ import {
   SessionFocusStartedEvent,
   SessionEndedEvent,
 } from '../events/session-lifecycle.events.js';
-import {
-  SESSION_CONFIG,
-  SESSION_ERROR_MESSAGES,
-} from '../constants/sessions.constants.js';
-import { TICKET_STATUS, TICKET_ERROR_MESSAGES } from '../../tickets/constants/tickets.constants.js';
+import { SESSION_CONFIG, SESSION_ERROR_MESSAGES } from '../constants/sessions.constants.js';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class SessionsService {
+  private readonly logger = new Logger(SessionsService.name);
+
   constructor(
     @Inject(SESSIONS_REPOSITORY)
     private readonly sessionsRepository: ISessionsRepository,
@@ -29,11 +28,12 @@ export class SessionsService {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  async startSession(ticketId: string, mentorId: string): Promise<SessionModel> {
-    const ticket = await this.ticketsService.getTicketById(ticketId);
-    if (!ticket) {
-      throw new AppException(ErrorCode.TICKET_NOT_FOUND, TICKET_ERROR_MESSAGES.NOT_FOUND);
-    }
+  async startSession(ticketId: string, actor: ActorContext): Promise<SessionModel> {
+    const mentorId = actor.id;
+    const ticket = await this.ticketsService.prepareTicketForSessionStart(
+      ticketId,
+      actor,
+    );
 
     // If an active session already exists for this ticket, re-emit start and return it idempotently
     const existingSession = await this.sessionsRepository.findActiveByTicketId(ticketId);
@@ -52,11 +52,6 @@ export class SessionsService {
       return existingSession;
     }
 
-    // If ticket is pending, claim it first
-    if (ticket.status === TICKET_STATUS.PENDING) {
-      await this.ticketsService.claimTicket(ticketId, mentorId);
-    }
-
     const session = await this.sessionsRepository.create({
       ticketId,
       mentorId,
@@ -65,7 +60,7 @@ export class SessionsService {
       startedAt: new Date(),
     });
 
-    await this.ticketsService.updateTicketStatus(ticketId, TICKET_STATUS.ACTIVE);
+    await this.ticketsService.activateTicketForSession(ticketId);
 
     // Notify student and ticket rooms in real time via domain event
     this.eventEmitter.emit(
@@ -104,9 +99,8 @@ export class SessionsService {
       throw new AppException(ErrorCode.SESSION_NOT_FOUND, SESSION_ERROR_MESSAGES.NOT_FOUND_DURING_UPDATE);
     }
 
-    await this.ticketsService.updateTicketStatus(
+    await this.ticketsService.completeTicketForSession(
       session.ticketId,
-      TICKET_STATUS.COMPLETED,
       resolutionNotes,
     );
 
@@ -172,11 +166,19 @@ export class SessionsService {
     const staleSessions = await this.sessionsRepository.findStaleSessions(fifteenMinsAgo);
 
     for (const session of staleSessions) {
-      await this.endSession(
-        session.id,
-        SESSION_CONFIG.ABANDONED_REASON,
-      );
-      console.log(`Abandoned session ${session.id} closed by Cron Job.`);
+      try {
+        await this.endSession(
+          session.id,
+          SESSION_CONFIG.ABANDONED_REASON,
+        );
+        this.logger.log(`Abandoned session ${session.id} closed by Cron Job.`);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `Failed to close stale session ${session.id}: ${message}`,
+        );
+      }
     }
   }
 }
