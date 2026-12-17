@@ -25,8 +25,6 @@ const ERROR_CODE_HTTP_STATUS_MAP: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.EMAIL_NOT_VERIFIED]: HttpStatus.UNAUTHORIZED,
 
   [ErrorCode.TICKET_NOT_FOUND]: HttpStatus.NOT_FOUND,
-  [ErrorCode.TICKET_NOT_PENDING]: HttpStatus.BAD_REQUEST,
-  [ErrorCode.TICKET_ALREADY_CLAIMED]: HttpStatus.BAD_REQUEST,
   [ErrorCode.SESSION_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.SESSION_NOT_COMPLETED]: HttpStatus.BAD_REQUEST,
   [ErrorCode.SESSION_ALREADY_ACTIVE]: HttpStatus.CONFLICT,
