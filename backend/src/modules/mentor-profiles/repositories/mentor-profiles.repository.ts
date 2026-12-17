@@ -7,7 +7,9 @@ import {
   MentorProfileModel,
   CreateMentorProfileInput,
   UpdateMentorProfileInput,
+  MentorProfileDefaults,
 } from '../types/mentor-profile.type.js';
+import { DUPLICATE_KEY_ERROR_CODE } from '../constants/mentor-profiles.constants.js';
 import { MentorProfileSchemaMapper } from './mappers/mentor-profile.schema-mapper.js';
 
 @Injectable()
@@ -66,46 +68,66 @@ export class MentorProfilesRepository implements IMentorProfilesRepository {
   async upsertProfile(
     userId: string,
     updateData: UpdateMentorProfileInput,
-    defaults: CreateMentorProfileInput,
+    defaults: MentorProfileDefaults,
   ): Promise<MentorProfileModel | null> {
     const filter = this.buildUserFilter(userId);
     const existing = await this.mentorProfileModel.findOne(filter).exec();
-
-    const cleanUpdate: Record<string, unknown> = {};
-    if (updateData.isOnline !== undefined) cleanUpdate.is_online = updateData.isOnline;
-    if (updateData.dailyAvailableMinutes !== undefined) cleanUpdate.daily_available_minutes = updateData.dailyAvailableMinutes;
-    if (updateData.remainingMinutesToday !== undefined) cleanUpdate.remaining_minutes_today = updateData.remainingMinutesToday;
-    if (updateData.expertiseTags !== undefined) cleanUpdate.expertise_tags = updateData.expertiseTags;
-    if (updateData.operatingHours !== undefined) cleanUpdate.operating_hours = updateData.operatingHours;
-    if (updateData.ratingAvg !== undefined) cleanUpdate.rating_avg = updateData.ratingAvg;
+    const updateFields = MentorProfileSchemaMapper.toSchemaUpdateFields(updateData);
+    const hasUpdates = Object.keys(updateFields).length > 0;
 
     if (existing) {
-      const updated = await this.mentorProfileModel.findByIdAndUpdate(
-        existing._id,
-        { $set: cleanUpdate },
-        { returnDocument: 'after' },
-      ).exec();
+      if (!hasUpdates) {
+        return MentorProfileSchemaMapper.toDomain(existing);
+      }
+
+      const updated = await this.mentorProfileModel
+        .findByIdAndUpdate(
+          existing._id,
+          { $set: updateFields },
+          { returnDocument: 'after', runValidators: true },
+        )
+        .exec();
       return updated ? MentorProfileSchemaMapper.toDomain(updated) : null;
     }
 
-    const userObjectId = Types.ObjectId.isValid(userId) ? new Types.ObjectId(userId) : userId;
-    const upserted = await this.mentorProfileModel.findOneAndUpdate(
-      filter,
-      {
-        $set: cleanUpdate,
-        $setOnInsert: {
-          user_id: userObjectId,
-          expertise_tags: defaults.expertiseTags || [],
-          daily_available_minutes: defaults.dailyAvailableMinutes,
-          remaining_minutes_today: defaults.remainingMinutesToday,
-          is_online: defaults.isOnline ?? true,
-          rating_avg: defaults.ratingAvg ?? 0,
-          operating_hours: defaults.operatingHours,
-        },
-      },
-      { upsert: true, returnDocument: 'after' },
-    ).exec();
-    return upserted ? MentorProfileSchemaMapper.toDomain(upserted as MentorProfileDocument) : null;
+    const insertFields = MentorProfileSchemaMapper.toSchemaInsertFields(
+      userId,
+      updateData,
+      defaults,
+    );
+
+    try {
+      const created = await new this.mentorProfileModel(insertFields).save();
+      return MentorProfileSchemaMapper.toDomain(created);
+    } catch (error) {
+      if (!this.isDuplicateKeyError(error)) {
+        throw error;
+      }
+
+      // Another request created the profile between the lookup and the insert.
+      if (!hasUpdates) {
+        const raced = await this.mentorProfileModel.findOne(filter).exec();
+        return raced ? MentorProfileSchemaMapper.toDomain(raced) : null;
+      }
+
+      const updated = await this.mentorProfileModel
+        .findOneAndUpdate(
+          filter,
+          { $set: updateFields },
+          { returnDocument: 'after', runValidators: true },
+        )
+        .exec();
+      return updated ? MentorProfileSchemaMapper.toDomain(updated) : null;
+    }
+  }
+
+  private isDuplicateKeyError(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: number }).code === DUPLICATE_KEY_ERROR_CODE
+    );
   }
 
   async updateRating(userId: string, ratingAvg: number): Promise<void> {

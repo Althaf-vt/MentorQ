@@ -5,8 +5,8 @@ import {
 } from '../repositories/mentor-profiles.repository.interface.js';
 import {
   MentorProfileModel,
-  CreateMentorProfileInput,
   UpdateMentorProfileInput,
+  MentorProfileDefaults,
 } from '../types/mentor-profile.type.js';
 import { MENTOR_PROFILE_DEFAULTS } from '../constants/mentor-profiles.constants.js';
 import { UpdateMentorConfigDto } from '../dto/update-mentor-config.dto.js';
@@ -63,7 +63,7 @@ export class MentorProfilesService {
       updateInput.expertiseTags = updateDto.expertiseTags;
     }
 
-    const defaultInput: CreateMentorProfileInput = {
+    const defaultInput: MentorProfileDefaults = {
       userId,
       expertiseTags: updateInput.expertiseTags || [],
       dailyAvailableMinutes: updateInput.dailyAvailableMinutes ?? MENTOR_PROFILE_DEFAULTS.DAILY_AVAILABLE_MINUTES,
