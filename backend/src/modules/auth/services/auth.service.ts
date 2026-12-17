@@ -17,7 +17,7 @@ import {
 } from '../types/auth.type.js';
 import { RegisterDto } from '../dto/register.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
-import { USER_ROLES } from '../../users/constants/users.constants.js';
+import { USER_ROLES, TOKEN_ACTORS } from '../../../common/constants/roles.constants.js';
 import {
   AUTH_CONFIG,
   AUTH_MESSAGES,
@@ -116,7 +116,7 @@ export class AuthService {
 
   private generateToken(user: UserModel): AuthTokenResponseDto {
     const id = user.id || user._id;
-    const payload = { sub: id, email: user.email, role: user.role };
+    const payload = { sub: id, email: user.email, role: user.role, actor: TOKEN_ACTORS.USER };
     return AuthDtoMapper.toTokenResponse(this.jwtService.sign(payload), user);
   }
 
@@ -156,6 +156,9 @@ export class AuthService {
   async validateToken(token: string): Promise<UserModel | null> {
     try {
       const payload = this.jwtService.verify(token);
+      if (payload.actor === TOKEN_ACTORS.ADMIN) {
+        return null;
+      }
       return this.usersService.findById(payload.sub);
     } catch {
       return null;
