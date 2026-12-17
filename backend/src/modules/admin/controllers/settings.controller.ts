@@ -8,7 +8,7 @@ import { UpdateSettingsDto } from '../dto/settings.dto.js';
 import { PlatformSettingsResponseDto } from '../types/platform-settings.type.js';
 
 @Controller('api/v1/admin/settings')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(AuthGuard('admin-jwt'), RolesGuard)
 @Roles(USER_ROLES.ADMIN)
 export class SettingsController {
   constructor(private readonly settingsService: SettingsService) {}

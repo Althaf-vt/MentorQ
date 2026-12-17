@@ -17,6 +17,7 @@ import {
   ADMIN_MESSAGES,
   ADMIN_ERROR_MESSAGES,
 } from '../constants/admin.constants.js';
+import { TOKEN_ACTORS } from '../../../common/constants/roles.constants.js';
 
 @Injectable()
 export class AdminAuthService {
@@ -41,7 +42,12 @@ export class AdminAuthService {
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, ADMIN_ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    const payload = { sub: admin.id, email: admin.email, role: admin.role };
+    const payload = {
+      sub: admin.id,
+      email: admin.email,
+      role: admin.role,
+      actor: TOKEN_ACTORS.ADMIN,
+    };
     return AdminDtoMapper.toTokenResponse(this.jwtService.sign(payload), admin);
   }
 

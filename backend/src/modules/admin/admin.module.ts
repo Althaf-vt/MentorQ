@@ -8,6 +8,7 @@ import { ADMIN_REPOSITORY } from './repositories/admin.repository.interface.js';
 import { AdminSeederService } from './services/admin-seeder.service.js';
 import { AdminAuthService } from './services/admin-auth.service.js';
 import { AdminAuthController } from './controllers/admin-auth.controller.js';
+import { AdminJwtStrategy } from './strategies/admin-jwt.strategy.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PlatformSettings, PlatformSettingsSchema } from './schemas/settings.schema.js';
 import { PlatformSettingsRepository } from './repositories/platform-settings.repository.js';
@@ -53,6 +54,7 @@ import { MetricsController } from './controllers/metrics.controller.js';
     },
     AdminSeederService, 
     AdminAuthService, 
+    AdminJwtStrategy,
     SettingsSeederService, 
     SettingsService, 
     AdminUsersService, 

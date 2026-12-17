@@ -7,7 +7,7 @@ import { MetricsService } from '../services/metrics.service.js';
 import { GlobalMetricsResponseDto } from '../dto/metrics-response.dto.js';
 
 @Controller('api/v1/admin/metrics')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(AuthGuard('admin-jwt'), RolesGuard)
 @Roles(USER_ROLES.ADMIN)
 export class MetricsController {
   constructor(private readonly metricsService: MetricsService) {}

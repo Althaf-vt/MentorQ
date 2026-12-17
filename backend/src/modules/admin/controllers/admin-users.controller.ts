@@ -9,7 +9,7 @@ import { ListUsersQueryDto } from '../dto/list-users-query.dto.js';
 import { PaginatedUsersResponseDto, UserStatusResponseDto } from '../../users/types/user.type.js';
 
 @Controller('api/v1/admin/users')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(AuthGuard('admin-jwt'), RolesGuard)
 @Roles(USER_ROLES.ADMIN)
 export class AdminUsersController {
   constructor(private readonly adminUsersService: AdminUsersService) {}
