@@ -23,6 +23,9 @@ export class UsersRepository implements IUsersRepository {
   }
 
   async findById(id: string): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
     const doc = await this.userModel.findById(id).exec();
     return doc ? UserSchemaMapper.toDomain(doc) : null;
   }

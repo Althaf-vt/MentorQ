@@ -53,6 +53,10 @@ export class UsersService {
     return user;
   }
 
+  async findByIdOrNull(id: string): Promise<UserModel | null> {
+    return this.usersRepository.findById(id);
+  }
+
   async findByEmail(email: string): Promise<UserModel | null> {
     return this.usersRepository.findByEmail(email);
   }
