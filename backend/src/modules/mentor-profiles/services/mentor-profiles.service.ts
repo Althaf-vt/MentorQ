@@ -56,7 +56,9 @@ export class MentorProfilesService {
       updateInput.operatingHours = {
         start: updateDto.operatingHours.startTime,
         end: updateDto.operatingHours.endTime,
-        timezone: MENTOR_PROFILE_DEFAULTS.OPERATING_HOURS_TIMEZONE,
+        timezone:
+          updateDto.operatingHours.timezone ??
+          MENTOR_PROFILE_DEFAULTS.OPERATING_HOURS_TIMEZONE,
       };
     }
     if (updateDto.expertiseTags) {

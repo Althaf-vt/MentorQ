@@ -1,5 +1,26 @@
-import { IsString, Matches, IsInt, Min, Max, Validate, ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments, ValidateNested, IsBoolean, IsOptional, IsArray } from 'class-validator';
+import { IsString, Matches, IsInt, Min, Max, Validate, ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments, ValidateNested, IsBoolean, IsOptional, IsArray, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
+import {
+  MENTOR_PROFILE_ERROR_MESSAGES,
+  MENTOR_PROFILE_LIMITS,
+} from '../constants/mentor-profiles.constants.js';
+
+@ValidatorConstraint({ name: 'isIanaTimezone', async: false })
+export class IsIanaTimezoneConstraint implements ValidatorConstraintInterface {
+  validate(timezone: string): boolean {
+    if (!timezone) return false;
+    try {
+      new Intl.DateTimeFormat(undefined, { timeZone: timezone });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  defaultMessage(_args: ValidationArguments): string {
+    return MENTOR_PROFILE_ERROR_MESSAGES.INVALID_TIMEZONE;
+  }
+}
 
 @ValidatorConstraint({ name: 'isBeforeEndTime', async: false })
 export class IsBeforeEndTimeConstraint implements ValidatorConstraintInterface {
@@ -29,6 +50,12 @@ class OperatingHoursDto {
   @IsString()
   @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, { message: 'End time must be in HH:mm format.' })
   endTime: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(MENTOR_PROFILE_LIMITS.TIMEZONE_MAX_LENGTH)
+  @Validate(IsIanaTimezoneConstraint)
+  timezone?: string;
 }
 
 @ValidatorConstraint({ name: 'isWithinOperatingHours', async: false })
