@@ -14,3 +14,11 @@ export const USER_ROLES = {
 } as const;
 
 export type UserRoleType = (typeof USER_ROLES)[keyof typeof USER_ROLES];
+
+export function isUserRoleType(value: string): value is UserRoleType {
+  return (
+    value === USER_ROLES.STUDENT ||
+    value === USER_ROLES.MENTOR ||
+    value === USER_ROLES.ADMIN
+  );
+}

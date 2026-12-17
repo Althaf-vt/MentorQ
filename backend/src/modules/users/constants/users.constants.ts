@@ -1,11 +1,8 @@
 export { USER_ROLES, type UserRoleType } from '../../../common/constants/roles.constants.js';
-
-export const USER_STATUS = {
-  ACTIVE: 'ACTIVE',
-  SUSPENDED: 'SUSPENDED',
-} as const;
-
-export type UserStatusType = (typeof USER_STATUS)[keyof typeof USER_STATUS];
+export {
+  USER_STATUS,
+  type UserStatusType,
+} from '../../../common/constants/user-status.constants.js';
 
 export const USER_ERROR_MESSAGES = {
   NOT_FOUND: 'User not found',

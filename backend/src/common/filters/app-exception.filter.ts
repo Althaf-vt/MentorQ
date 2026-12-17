@@ -20,7 +20,7 @@ const ERROR_CODE_HTTP_STATUS_MAP: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.USER_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.EMAIL_ALREADY_EXISTS]: HttpStatus.CONFLICT,
   [ErrorCode.INVALID_CREDENTIALS]: HttpStatus.UNAUTHORIZED,
-  [ErrorCode.ACCOUNT_SUSPENDED]: HttpStatus.UNAUTHORIZED,
+  [ErrorCode.ACCOUNT_SUSPENDED]: HttpStatus.FORBIDDEN,
   [ErrorCode.INVALID_OR_EXPIRED_OTP]: HttpStatus.UNAUTHORIZED,
   [ErrorCode.EMAIL_NOT_VERIFIED]: HttpStatus.UNAUTHORIZED,
 
