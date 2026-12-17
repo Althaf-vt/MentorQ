@@ -18,6 +18,7 @@ import {
 import { RegisterDto } from '../dto/register.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { USER_ROLES, TOKEN_ACTORS } from '../../../common/constants/roles.constants.js';
+import { AccountStatusPolicy } from '../policies/account-status.policy.js';
 import {
   AUTH_CONFIG,
   AUTH_MESSAGES,
@@ -62,12 +63,14 @@ export class AuthService {
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    RoleVerificationPolicy.assertRoleMatches(user.role, credentials.expectedRole);
-
     const isPasswordValid = await bcrypt.compare(credentials.password, user.password_hash);
     if (!isPasswordValid) {
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
+
+    AccountStatusPolicy.assertActive(user.status);
+
+    RoleVerificationPolicy.assertRoleMatches(user.role, credentials.expectedRole);
 
     if (!user.is_verified) {
       await this.sendOtp(user.email);
@@ -97,13 +100,16 @@ export class AuthService {
       throw new AppException(ErrorCode.INVALID_OR_EXPIRED_OTP, AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_OTP);
     }
 
+    const user = await this.usersService.findByEmail(email);
+    if (user) {
+      AccountStatusPolicy.assertActive(user.status);
+      RoleVerificationPolicy.assertRoleMatches(user.role, expectedRole);
+    }
+
     await this.otpRepository.markAsVerified(otp.id || otp._id);
 
-    const user = await this.usersService.findByEmail(email);
     let tokenData = {};
     if (user) {
-      RoleVerificationPolicy.assertRoleMatches(user.role, expectedRole);
-
       const updatedUser = await this.usersService.verifyUser(user.id || user._id);
       tokenData = this.generateToken(updatedUser);
     }
@@ -127,6 +133,7 @@ export class AuthService {
     let user = await this.usersService.findByEmail(profile.emails[0].value);
 
     if (user) {
+      AccountStatusPolicy.assertActive(user.status);
       RoleVerificationPolicy.assertRoleMatches(user.role, expectedRole);
     }
 
@@ -150,16 +157,21 @@ export class AuthService {
     if (!user) {
       throw new AppException(ErrorCode.USER_NOT_FOUND, AUTH_ERROR_MESSAGES.USER_NO_LONGER_EXISTS);
     }
+    AccountStatusPolicy.assertActive(user.status);
     return this.generateToken(user);
   }
 
   async validateToken(token: string): Promise<UserModel | null> {
     try {
       const payload = this.jwtService.verify(token);
-      if (payload.actor === TOKEN_ACTORS.ADMIN) {
+      if (payload.actor !== undefined && payload.actor !== TOKEN_ACTORS.USER) {
         return null;
       }
-      return this.usersService.findById(payload.sub);
+      const user = await this.usersService.findByIdOrNull(payload.sub);
+      if (!user || !AccountStatusPolicy.isActive(user.status)) {
+        return null;
+      }
+      return user;
     } catch {
       return null;
     }

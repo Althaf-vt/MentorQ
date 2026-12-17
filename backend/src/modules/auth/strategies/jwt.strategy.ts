@@ -4,11 +4,19 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { JwtTokenPayload } from '../types/auth.type.js';
 import { AuthenticatedUser } from '../../../common/types/authenticated-request.type.js';
-import { TOKEN_ACTORS } from '../../../common/constants/roles.constants.js';
+import {
+  TOKEN_ACTORS,
+  isUserRoleType,
+} from '../../../common/constants/roles.constants.js';
+import { UsersService } from '../../users/services/users.service.js';
+import { AccountStatusPolicy } from '../policies/account-status.policy.js';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    configService: ConfigService,
+    private readonly usersService: UsersService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -21,6 +29,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
-    return { id: payload.sub, email: payload.email, role: payload.role };
+    const user = await this.usersService.findByIdOrNull(payload.sub);
+    if (!user || !isUserRoleType(user.role)) {
+      throw new UnauthorizedException();
+    }
+
+    AccountStatusPolicy.assertActive(user.status);
+
+    return { id: user.id, email: user.email, role: user.role };
   }
 }

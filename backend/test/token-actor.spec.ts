@@ -8,6 +8,7 @@ import { AdminJwtStrategy } from '../src/modules/admin/strategies/admin-jwt.stra
 import { AuthService } from '../src/modules/auth/services/auth.service.js';
 import { AdminAuthService } from '../src/modules/admin/services/admin-auth.service.js';
 import { TOKEN_ACTORS, USER_ROLES } from '../src/common/constants/roles.constants.js';
+import { USER_STATUS } from '../src/common/constants/user-status.constants.js';
 import {
   AdminRole,
   AdminStatus,
@@ -44,7 +45,7 @@ function makeUser(overrides: Partial<UserModel> = {}): UserModel {
     passwordHash: 'hash',
     password_hash: 'hash',
     role: USER_ROLES.STUDENT,
-    status: 'ACTIVE',
+    status: USER_STATUS.ACTIVE,
     isVerified: true,
     is_verified: true,
     isOnline: false,
@@ -54,10 +55,16 @@ function makeUser(overrides: Partial<UserModel> = {}): UserModel {
 }
 
 describe('JwtStrategy actor checks', () => {
+  const findByIdOrNullMock = vi.fn();
+  const usersService = {
+    findByIdOrNull: findByIdOrNullMock,
+  } as unknown as UsersService;
   let strategy: JwtStrategy;
 
   beforeEach(() => {
-    strategy = new JwtStrategy(configService);
+    vi.clearAllMocks();
+    findByIdOrNullMock.mockResolvedValue(makeUser());
+    strategy = new JwtStrategy(configService, usersService);
   });
 
   it('accepts user tokens and returns the authenticated user', async () => {

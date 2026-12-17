@@ -25,4 +25,5 @@ export const AUTH_ERROR_MESSAGES = {
     'Please verify your email before logging in. A new verification code has been sent.',
   INVALID_OR_EXPIRED_OTP: 'Invalid or expired OTP',
   USER_NO_LONGER_EXISTS: 'User no longer exists',
+  ACCOUNT_SUSPENDED: 'Account is suspended',
 } as const;
