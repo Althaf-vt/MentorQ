@@ -1,5 +1,5 @@
 import type * as express from 'express';
-import type { UserRoleType } from '../../../common/constants/roles.constants.js';
+export type { TokenPayload as JwtTokenPayload } from '../../../common/types/jwt-payload.type.js';
 
 export interface AuthUserDto {
   id: string;
@@ -28,14 +28,6 @@ export interface JwtUserPayload {
   id: string;
   email: string;
   role: string;
-}
-
-export interface JwtTokenPayload {
-  sub: string;
-  email: string;
-  role: UserRoleType;
-  iat?: number;
-  exp?: number;
 }
 
 export interface GoogleOAuthProfile {
