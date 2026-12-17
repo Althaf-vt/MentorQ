@@ -1,4 +1,5 @@
 import type * as express from 'express';
+import type { UserRoleType } from '../../../common/constants/roles.constants.js';
 
 export interface AuthUserDto {
   id: string;
@@ -32,7 +33,7 @@ export interface JwtUserPayload {
 export interface JwtTokenPayload {
   sub: string;
   email: string;
-  role: string;
+  role: UserRoleType;
   iat?: number;
   exp?: number;
 }
