@@ -7,3 +7,5 @@ export const MENTOR_PROFILE_DEFAULTS = {
   OPERATING_HOURS_END: '06:00 PM',
   OPERATING_HOURS_TIMEZONE: 'Asia/Kolkata',
 } as const;
+
+export const DUPLICATE_KEY_ERROR_CODE = 11000;
