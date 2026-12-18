@@ -204,14 +204,14 @@ export class AuthService {
       throw new AppException(ErrorCode.FORBIDDEN, AUTH_ERROR_MESSAGES.INVALID_ROLE);
     }
 
-    const settings = await this.settingsService.getSettings();
-    if (role === USER_ROLES.STUDENT && !settings.allowStudentRegistration) {
+    const availability = await this.settingsService.getRegistrationAvailability();
+    if (role === USER_ROLES.STUDENT && !availability.allowStudentRegistration) {
       throw new AppException(
         ErrorCode.FORBIDDEN,
         AUTH_ERROR_MESSAGES.STUDENT_REGISTRATION_DISABLED,
       );
     }
-    if (role === USER_ROLES.MENTOR && !settings.allowMentorRegistration) {
+    if (role === USER_ROLES.MENTOR && !availability.allowMentorRegistration) {
       throw new AppException(
         ErrorCode.FORBIDDEN,
         AUTH_ERROR_MESSAGES.MENTOR_REGISTRATION_DISABLED,

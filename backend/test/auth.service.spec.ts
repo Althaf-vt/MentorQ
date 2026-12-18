@@ -15,7 +15,7 @@ import type { RefreshTokenService } from '../src/modules/auth/services/refresh-t
 import type { IOtpRepository } from '../src/modules/auth/repositories/otp.repository.interface.js';
 import type { UserModel } from '../src/modules/users/types/user.type.js';
 import type { SettingsService } from '../src/modules/platform-settings/services/settings.service.js';
-import type { PlatformSettingsResponseDto } from '../src/modules/platform-settings/types/platform-settings.type.js';
+import type { PlatformRegistrationAvailability } from '../src/modules/platform-settings/types/platform-settings.type.js';
 import {
   AUTH_ERROR_MESSAGES,
   AUTH_MESSAGES,
@@ -40,15 +40,12 @@ function makeUser(overrides: Partial<UserModel> = {}): UserModel {
   };
 }
 
-function makeSettings(
-  overrides: Partial<PlatformSettingsResponseDto> = {},
-): PlatformSettingsResponseDto {
+function makeRegistrationAvailability(
+  overrides: Partial<PlatformRegistrationAvailability> = {},
+): PlatformRegistrationAvailability {
   return {
     allowStudentRegistration: true,
     allowMentorRegistration: true,
-    platformName: 'MentorQ',
-    platformDescription: 'Expert guidance for your journey',
-    logoUrl: '/logo.png',
     ...overrides,
   };
 }
@@ -66,7 +63,7 @@ describe('AuthService suspended-account enforcement', () => {
   const resolveTokenOwnerIdMock = vi.fn();
   const rotateRefreshTokenMock = vi.fn();
   const revokeAllRefreshTokensMock = vi.fn();
-  const getSettingsMock = vi.fn();
+  const getRegistrationAvailabilityMock = vi.fn();
   const signMock = vi.fn().mockReturnValue('signed-token');
   let service: AuthService;
 
@@ -76,7 +73,7 @@ describe('AuthService suspended-account enforcement', () => {
       token: 'refresh-token-1',
       expiresAt: new Date(Date.now() + 60_000),
     });
-    getSettingsMock.mockResolvedValue(makeSettings());
+    getRegistrationAvailabilityMock.mockResolvedValue(makeRegistrationAvailability());
     const usersService = {
       findByEmail: findByEmailMock,
       findByIdOrNull: findByIdOrNullMock,
@@ -97,7 +94,7 @@ describe('AuthService suspended-account enforcement', () => {
       {} as unknown as MailService,
       otpRepository,
       refreshTokenService,
-      { getSettings: getSettingsMock } as unknown as SettingsService,
+      { getRegistrationAvailability: getRegistrationAvailabilityMock } as unknown as SettingsService,
     );
   });
 
@@ -265,13 +262,13 @@ describe('AuthService registration enforcement', () => {
   const verifyUserMock = vi.fn();
   const upsertOtpMock = vi.fn();
   const sendOtpMock = vi.fn();
-  const getSettingsMock = vi.fn();
+  const getRegistrationAvailabilityMock = vi.fn();
   const signMock = vi.fn().mockReturnValue('signed-token');
   let service: AuthService;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    getSettingsMock.mockResolvedValue(makeSettings());
+    getRegistrationAvailabilityMock.mockResolvedValue(makeRegistrationAvailability());
     createUserMock.mockResolvedValue(
       makeUser({
         email: 'new@example.com',
@@ -299,7 +296,7 @@ describe('AuthService registration enforcement', () => {
       mailService,
       otpRepository,
       refreshTokenService,
-      { getSettings: getSettingsMock } as unknown as SettingsService,
+      { getRegistrationAvailability: getRegistrationAvailabilityMock } as unknown as SettingsService,
     );
   });
 
@@ -310,8 +307,8 @@ describe('AuthService registration enforcement', () => {
   };
 
   it('blocks student registration when student registration is disabled', async () => {
-    getSettingsMock.mockResolvedValue(
-      makeSettings({ allowStudentRegistration: false }),
+    getRegistrationAvailabilityMock.mockResolvedValue(
+      makeRegistrationAvailability({ allowStudentRegistration: false }),
     );
 
     await expect(
@@ -325,8 +322,8 @@ describe('AuthService registration enforcement', () => {
   });
 
   it('blocks mentor registration when mentor registration is disabled', async () => {
-    getSettingsMock.mockResolvedValue(
-      makeSettings({ allowMentorRegistration: false }),
+    getRegistrationAvailabilityMock.mockResolvedValue(
+      makeRegistrationAvailability({ allowMentorRegistration: false }),
     );
 
     await expect(
@@ -359,14 +356,14 @@ describe('AuthService registration enforcement', () => {
       code: ErrorCode.FORBIDDEN,
       message: AUTH_ERROR_MESSAGES.INVALID_ROLE,
     });
-    expect(getSettingsMock).not.toHaveBeenCalled();
+    expect(getRegistrationAvailabilityMock).not.toHaveBeenCalled();
     expect(createUserMock).not.toHaveBeenCalled();
   });
 
   it('blocks first-time Google signup when registration is disabled', async () => {
     findByEmailMock.mockResolvedValue(null);
-    getSettingsMock.mockResolvedValue(
-      makeSettings({ allowStudentRegistration: false }),
+    getRegistrationAvailabilityMock.mockResolvedValue(
+      makeRegistrationAvailability({ allowStudentRegistration: false }),
     );
 
     await expect(
@@ -385,8 +382,8 @@ describe('AuthService registration enforcement', () => {
 
   it('blocks first-time Google mentor signup when mentor registration is disabled', async () => {
     findByEmailMock.mockResolvedValue(null);
-    getSettingsMock.mockResolvedValue(
-      makeSettings({ allowMentorRegistration: false }),
+    getRegistrationAvailabilityMock.mockResolvedValue(
+      makeRegistrationAvailability({ allowMentorRegistration: false }),
     );
 
     await expect(
@@ -421,14 +418,14 @@ describe('AuthService registration enforcement', () => {
       code: ErrorCode.FORBIDDEN,
       message: AUTH_ERROR_MESSAGES.INVALID_ROLE,
     });
-    expect(getSettingsMock).not.toHaveBeenCalled();
+    expect(getRegistrationAvailabilityMock).not.toHaveBeenCalled();
     expect(createUserMock).not.toHaveBeenCalled();
   });
 
   it('does not block existing Google users when registration is disabled', async () => {
     findByEmailMock.mockResolvedValue(makeUser());
-    getSettingsMock.mockResolvedValue(
-      makeSettings({
+    getRegistrationAvailabilityMock.mockResolvedValue(
+      makeRegistrationAvailability({
         allowStudentRegistration: false,
         allowMentorRegistration: false,
       }),
