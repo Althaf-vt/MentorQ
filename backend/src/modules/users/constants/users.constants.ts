@@ -6,6 +6,7 @@ export {
 
 export const USER_ERROR_MESSAGES = {
   NOT_FOUND: 'User not found',
+  MENTOR_NOT_FOUND: 'Mentor not found',
   INVALID_IMAGE_TYPE: 'Only JPEG, PNG, and WebP image files are allowed',
   NO_FILE_UPLOADED: 'No file uploaded',
 } as const;

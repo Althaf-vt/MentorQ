@@ -103,6 +103,7 @@ export class UsersService {
   }
 
   async addFavorite(userId: string, mentorId: string): Promise<UserModel> {
+    await this.assertMentorExists(mentorId);
     const user = await this.usersRepository.addFavoriteMentor(userId, mentorId);
     if (!user) {
       throw new AppException(ErrorCode.USER_NOT_FOUND, USER_ERROR_MESSAGES.NOT_FOUND);
@@ -111,6 +112,7 @@ export class UsersService {
   }
 
   async removeFavorite(userId: string, mentorId: string): Promise<UserModel> {
+    await this.assertMentorExists(mentorId);
     const user = await this.usersRepository.removeFavoriteMentor(userId, mentorId);
     if (!user) {
       throw new AppException(ErrorCode.USER_NOT_FOUND, USER_ERROR_MESSAGES.NOT_FOUND);
@@ -126,16 +128,44 @@ export class UsersService {
     return user;
   }
 
+  async getFavoriteMentors(userId: string): Promise<MentorDirectoryEntryDto[]> {
+    const user = await this.findByIdWithFavorites(userId);
+    const favorites = (user.favoriteMentors ?? []).filter(
+      (entry): entry is UserModel => typeof entry === 'object' && entry !== null,
+    );
+    const profileMap = await this.loadMentorProfileMap(
+      favorites.map((mentor) => mentor.id),
+    );
+    return UserDtoMapper.toDirectoryList(favorites, profileMap);
+  }
+
   async getMentorsDirectory(): Promise<MentorDirectoryEntryDto[]> {
     const mentors = await this.usersRepository.findMentors();
     const mentorIds = mentors.map((m) => m.id);
-    const profiles = await this.mentorProfilesService.findByUserIds(mentorIds);
-    const profileMap = new Map<string, MentorProfileModel>();
-    for (const p of profiles) {
-      profileMap.set(p.userId, p);
-    }
+    const profileMap = await this.loadMentorProfileMap(mentorIds);
 
     return UserDtoMapper.toDirectoryList(mentors, profileMap);
+  }
+
+  private async loadMentorProfileMap(
+    mentorIds: string[],
+  ): Promise<Map<string, MentorProfileModel>> {
+    const profiles = await this.mentorProfilesService.findByUserIds(mentorIds);
+    const profileMap = new Map<string, MentorProfileModel>();
+    for (const profile of profiles) {
+      profileMap.set(profile.userId, profile);
+    }
+    return profileMap;
+  }
+
+  private async assertMentorExists(mentorId: string): Promise<void> {
+    const mentor = await this.usersRepository.findById(mentorId);
+    if (!mentor || mentor.role !== USER_ROLES.MENTOR) {
+      throw new AppException(
+        ErrorCode.USER_NOT_FOUND,
+        USER_ERROR_MESSAGES.MENTOR_NOT_FOUND,
+      );
+    }
   }
 
   async listUsers(page: number = 1, limit: number = 10, role?: string): Promise<PaginatedUsersResponseDto> {
