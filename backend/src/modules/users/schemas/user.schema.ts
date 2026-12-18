@@ -1,5 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import {
+  USER_STATUS,
+  type UserStatusType,
+} from '../../../common/constants/user-status.constants.js';
 
 export type UserDocument = User & Document & { created_at?: Date; updated_at?: Date };
 
@@ -17,8 +21,13 @@ export class User {
   @Prop({ required: true, enum: ['STUDENT', 'MENTOR', 'ADMIN'], default: 'STUDENT' })
   role: string;
 
-  @Prop({ required: true, enum: ['ACTIVE', 'SUSPENDED', 'BANNED'], default: 'ACTIVE' })
-  status: string;
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(USER_STATUS),
+    default: USER_STATUS.ACTIVE,
+  })
+  status: UserStatusType;
 
   @Prop({ required: true, default: false })
   is_verified: boolean;

@@ -22,6 +22,7 @@ import {
   USER_STATUS,
   USER_ERROR_MESSAGES,
   USER_POPULATE_FIELDS,
+  type UserStatusType,
 } from '../constants/users.constants.js';
 
 @Injectable()
@@ -173,30 +174,21 @@ export class UsersService {
     const skip = (page - 1) * limit;
     const { users, total } = await this.usersRepository.findPaginated(query, skip, limit);
 
-    return {
-      data: UserDtoMapper.toSummaryDtoList(users),
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+    return UserDtoMapper.toPaginatedSummaryResponseDto(
+      users,
+      total,
+      page,
+      limit,
+    );
   }
 
-  async updateUserStatus(id: string, status: string): Promise<UserStatusResponseDto> {
+  async updateUserStatus(id: string, status: UserStatusType): Promise<UserStatusResponseDto> {
     const user = await this.usersRepository.updateStatus(id, status);
     if (!user) {
       throw new AppException(ErrorCode.USER_NOT_FOUND, USER_ERROR_MESSAGES.NOT_FOUND);
     }
 
-    return {
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-    };
+    return UserDtoMapper.toStatusResponseDto(user);
   }
 
   async getUserMetrics(): Promise<UserMetricsResponseDto> {

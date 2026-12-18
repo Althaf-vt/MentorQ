@@ -9,6 +9,7 @@ import {
   UpdateUserProfileInput,
 } from '../types/user.type.js';
 import { UserSchemaMapper } from './mappers/user.schema-mapper.js';
+import type { UserStatusType } from '../../../common/constants/user-status.constants.js';
 
 @Injectable()
 export class UsersRepository implements IUsersRepository {
@@ -82,7 +83,7 @@ export class UsersRepository implements IUsersRepository {
     return updated ? UserSchemaMapper.toDomain(updated) : null;
   }
 
-  async updateStatus(id: string, status: string): Promise<UserModel | null> {
+  async updateStatus(id: string, status: UserStatusType): Promise<UserModel | null> {
     const updated = await this.userModel
       .findByIdAndUpdate(
         id,

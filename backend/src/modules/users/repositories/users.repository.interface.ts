@@ -3,6 +3,7 @@ import {
   CreateUserInput,
   UpdateUserProfileInput,
 } from '../types/user.type.js';
+import type { UserStatusType } from '../../../common/constants/user-status.constants.js';
 
 export const USERS_REPOSITORY = Symbol('USERS_REPOSITORY');
 
@@ -13,7 +14,7 @@ export interface IUsersRepository {
   findByIdPopulated(id: string, populateField: string): Promise<UserModel | null>;
   updateProfile(id: string, input: UpdateUserProfileInput): Promise<UserModel | null>;
   updateAvatarUrl(id: string, avatarUrl: string | null): Promise<UserModel | null>;
-  updateStatus(id: string, status: string): Promise<UserModel | null>;
+  updateStatus(id: string, status: UserStatusType): Promise<UserModel | null>;
   updateOnlineStatus(id: string, isOnline: boolean): Promise<void>;
   verify(id: string): Promise<UserModel | null>;
   addFavoriteMentor(userId: string, mentorId: string): Promise<UserModel | null>;
