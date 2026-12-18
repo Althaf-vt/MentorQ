@@ -8,6 +8,7 @@ import {
   useRemoveFavoriteMentorMutation,
 } from '@/store/api/directoryApi'
 import { useToastStore } from '@/store/toastStore'
+import { useGetMentorReviewsQuery } from '@/store/api/reviewApi'
 import {
   Button,
   EmptyState,
@@ -21,6 +22,7 @@ import { getMentorPrintTheme } from '@/components/preview/MentorPrints'
 
 const MENTORS_ROUTE = '/mentors'
 const FAVORITES_ROUTE = '/mentors/favorites'
+const reviewDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' })
 
 export const MentorsDirectoryPage: React.FC = () => {
   const location = useLocation()
@@ -44,6 +46,7 @@ export const MentorsDirectoryPage: React.FC = () => {
   const activeTab =
     location.pathname.replace(/\/+$/, '') === FAVORITES_ROUTE ? 'FAVORITES' : 'ALL'
   const [searchQuery, setSearchQuery] = useState('')
+  const [activeMentorId, setActiveMentorId] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
   const handleToggleFavorite = async (mentorId: string, isFav: boolean) => {
@@ -91,6 +94,18 @@ export const MentorsDirectoryPage: React.FC = () => {
         }
       })
   }, [directoryResp, query])
+
+  const activeMentor =
+    galleryMentors.find((mentor) => mentor.id === activeMentorId) ?? galleryMentors[0]
+  const {
+    data: mentorReviews = [],
+    isFetching: isFetchingReviews,
+    isError: isReviewsError,
+    refetch: refetchReviews,
+  } = useGetMentorReviewsQuery(activeMentor?.id ?? '', {
+    skip: activeTab !== 'ALL' || !activeMentor,
+  })
+
   return (
     <main className="preview-main mentor-directory-page font-body space-y-8">
       <header className="mentor-directory-header">
@@ -158,12 +173,90 @@ export const MentorsDirectoryPage: React.FC = () => {
             <MentorGallery
               variant="directory"
               mentors={galleryMentors}
+              activeId={activeMentor?.id}
               favorites={Array.from(favoriteIdSet)}
               favoritePending={isAdding || isRemoving}
               actionLabel="Request in pool"
+              onActiveChange={setActiveMentorId}
               onToggleFavorite={(mentor) => handleToggleFavorite(mentor.id, favoriteIdSet.has(mentor.id))}
               onRequestSession={() => setIsCreateModalOpen(true)}
             />
+          )}
+
+          {galleryMentors.length > 0 && activeMentor && (
+            <section
+              aria-labelledby="mentor-reviews-title"
+              className="mt-8 border-t border-[var(--mqds-border-subtle)] pt-6"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2
+                  id="mentor-reviews-title"
+                  className="text-base font-semibold text-[var(--mqds-text)]"
+                >
+                  Reviews for {activeMentor.name}
+                </h2>
+                {activeMentor.rating ? (
+                  <span className="font-mono text-xs text-[var(--mqds-muted)]">
+                    {activeMentor.rating.toFixed(1)} / 5 average
+                  </span>
+                ) : null}
+              </div>
+
+              {isFetchingReviews ? (
+                <p
+                  role="status"
+                  className="mt-4 text-xs text-[var(--mqds-muted)]"
+                >
+                  Loading reviews…
+                </p>
+              ) : isReviewsError ? (
+                <EmptyState
+                  compact
+                  title="Couldn’t load reviews"
+                  action={
+                    <Button variant="secondary" onClick={() => void refetchReviews()}>
+                      Try again
+                    </Button>
+                  }
+                />
+              ) : mentorReviews.length === 0 ? (
+                <EmptyState
+                  compact
+                  title="No reviews yet"
+                  description="Reviews appear here after students complete sessions with this mentor."
+                />
+              ) : (
+                <ul className="mt-4 grid gap-3">
+                  {mentorReviews.map((review) => (
+                    <li
+                      key={review.id}
+                      className="rounded-xl border border-[var(--mqds-border-subtle)] bg-[var(--mqds-field)] p-4 text-[var(--mqds-text)]"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <strong className="text-sm">{review.rating} / 5</strong>
+                        {review.createdAt ? (
+                          <time
+                            dateTime={review.createdAt}
+                            className="font-mono text-[11px] text-[var(--mqds-muted)]"
+                          >
+                            {reviewDate.format(new Date(review.createdAt))}
+                          </time>
+                        ) : null}
+                      </div>
+                      {review.feedbackText ? (
+                        <p className="mt-2 text-sm whitespace-pre-wrap">
+                          {review.feedbackText}
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-xs text-[var(--mqds-muted)]">
+                          No written feedback.
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
         </section>
       )}
