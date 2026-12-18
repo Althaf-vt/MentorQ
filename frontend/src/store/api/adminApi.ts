@@ -3,9 +3,10 @@ import type {
   PlatformSettings,
   UpdatePlatformSettingsRequest,
   AdminMetrics,
+  AdminUserListParams,
   AdminUserListResponse,
-  UpdateUserStatusRequest,
-  AdminUserListItem,
+  AdminUserStatusResponse,
+  UpdateUserStatusArgs,
 } from '@/types/admin.types'
 
 export const adminApi = baseApi.injectEndpoints({
@@ -29,7 +30,7 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Settings'],
     }),
     
-    getUsers: builder.query<AdminUserListResponse, { page?: number; limit?: number; role?: string }>({
+    getUsers: builder.query<AdminUserListResponse, AdminUserListParams>({
       query: (params) => ({
         url: '/admin/users',
         params,
@@ -43,7 +44,7 @@ export const adminApi = baseApi.injectEndpoints({
           : [{ type: 'User', id: 'PARTIAL-LIST' }],
     }),
     
-    updateUserStatus: builder.mutation<AdminUserListItem, UpdateUserStatusRequest>({
+    updateUserStatus: builder.mutation<AdminUserStatusResponse, UpdateUserStatusArgs>({
       query: ({ id, status }) => ({
         url: `/admin/users/${id}/status`,
         method: 'PATCH',

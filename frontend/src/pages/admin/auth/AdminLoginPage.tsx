@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -5,8 +6,8 @@ import { z } from 'zod'
 import { useDispatch } from 'react-redux'
 import { setCredentials } from '@/store/slices/authSlice'
 import { useAdminLoginMutation } from '@/store/api/adminAuthApi'
+import { useToastStore } from '@/store/toastStore'
 import { Button, Input } from '@/design-system'
-import type { User } from '@/types/auth.types'
 
 const adminLoginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -18,7 +19,9 @@ type AdminLoginFormData = z.infer<typeof adminLoginSchema>
 export function AdminLoginPage() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const [adminLogin, { isLoading, error }] = useAdminLoginMutation()
+  const showToast = useToastStore((state) => state.showToast)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [adminLogin, { isLoading }] = useAdminLoginMutation()
 
   const {
     register,
@@ -29,23 +32,27 @@ export function AdminLoginPage() {
   })
 
   const onSubmit = async (data: AdminLoginFormData) => {
+    setErrorMessage(null)
     try {
       const response = await adminLogin(data).unwrap()
       dispatch(
         setCredentials({
           token: response.access_token,
           user: {
-            _id: response.admin.id,
+            id: response.admin.id,
+            fullName: 'Admin User',
             email: response.admin.email,
             role: response.admin.role,
-            full_name: 'Admin User',
-            is_verified: true,
-          } as unknown as User,
+          },
         }),
       )
+      showToast('Logged in successfully!', 'success')
       navigate('/admin/dashboard', { replace: true })
     } catch (err) {
-      console.error('Failed to log in', err)
+      const apiError = err as { data?: { message?: string } }
+      const message = apiError.data?.message || 'Invalid email or password.'
+      setErrorMessage(message)
+      showToast(message, 'error')
     }
   }
 
@@ -61,9 +68,12 @@ export function AdminLoginPage() {
       </div>
 
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
-        {error && (
-          <div className="p-3 rounded-xl bg-[var(--mqds-danger,#9b253b)]/30 text-[var(--mqds-error,#ffb4bd)] text-xs border border-[var(--mqds-danger-border,#b45965)]">
-            {'data' in error ? ((error.data as { message?: string }).message || 'Login failed.') : 'Login failed. Please check credentials.'}
+        {errorMessage && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-[var(--mqds-danger,#9b253b)]/30 text-[var(--mqds-error,#ffb4bd)] text-xs border border-[var(--mqds-danger-border,#b45965)]"
+          >
+            {errorMessage}
           </div>
         )}
 

@@ -10,23 +10,28 @@ import {
   Skeleton,
   Table,
 } from '@/design-system'
+import { useToastStore } from '@/store/toastStore'
+import type { UserRole, UserStatus } from '@/types/auth.types'
 
 export const AdminUsersPage: React.FC = () => {
+  const showToast = useToastStore((state) => state.showToast)
   const [page, setPage] = useState(1)
-  const [roleFilter, setRoleFilter] = useState<string>('')
+  const [roleFilter, setRoleFilter] = useState<UserRole | ''>('')
 
   const { data, isLoading, isFetching } = useGetUsersQuery({ page, limit: 10, role: roleFilter || undefined })
   const [updateStatus, { isLoading: isUpdating }] = useUpdateUserStatusMutation()
 
-  const handleStatusChange = async (userId: string, newStatus: 'ACTIVE' | 'SUSPENDED' | 'BANNED') => {
+  const handleStatusChange = async (userId: string, newStatus: UserStatus) => {
     try {
       await updateStatus({ id: userId, status: newStatus }).unwrap()
+      showToast(`User status updated to ${newStatus.toLowerCase()}.`, 'success')
     } catch (err) {
-      console.error('Failed to update status', err)
+      const apiError = err as { data?: { message?: string } }
+      showToast(apiError.data?.message || 'Failed to update user status.', 'error')
     }
   }
 
-  const getStatusTone = (status: string): 'success' | 'warning' | 'danger' | 'neutral' => {
+  const getStatusTone = (status: UserStatus): 'success' | 'warning' | 'danger' | 'neutral' => {
     switch (status) {
       case 'ACTIVE': return 'success'
       case 'SUSPENDED': return 'warning'
@@ -35,7 +40,7 @@ export const AdminUsersPage: React.FC = () => {
     }
   }
 
-  const getRoleTone = (role: string): 'info' | 'neutral' | 'danger' => {
+  const getRoleTone = (role: UserRole): 'info' | 'neutral' | 'danger' => {
     switch (role) {
       case 'MENTOR': return 'info'
       case 'STUDENT': return 'neutral'
@@ -60,7 +65,7 @@ export const AdminUsersPage: React.FC = () => {
           <select
             value={roleFilter}
             onChange={(e) => {
-              setRoleFilter(e.target.value)
+              setRoleFilter(e.target.value as UserRole | '')
               setPage(1)
             }}
             className="mqds-control text-xs !min-h-[38px] bg-[var(--mqds-surface)] text-[var(--mqds-text)] px-3 border border-[var(--mqds-border-subtle)] rounded-xl"
@@ -102,11 +107,11 @@ export const AdminUsersPage: React.FC = () => {
                     <th scope="row" style={{ fontWeight: 'normal', textAlign: 'left' }}>
                       <div className="flex items-center gap-3">
                         <Avatar
-                          name={user.full_name}
+                          name={user.fullName}
                           size="sm"
                         />
                         <div>
-                          <p className="font-semibold text-xs text-[var(--mqds-text)]">{user.full_name}</p>
+                          <p className="font-semibold text-xs text-[var(--mqds-text)]">{user.fullName}</p>
                           <p className="text-[11px] font-mono text-[var(--mqds-muted)]">{user.email}</p>
                         </div>
                       </div>
@@ -122,11 +127,13 @@ export const AdminUsersPage: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="text-xs font-mono text-[var(--mqds-muted)]">
-                      {new Date(user.created_at).toLocaleDateString([], {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      {user.createdAt
+                        ? new Date(user.createdAt).toLocaleDateString([], {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })
+                        : '—'}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       {user.role !== 'ADMIN' && (
@@ -137,6 +144,7 @@ export const AdminUsersPage: React.FC = () => {
                               onClick={() => handleStatusChange(user.id, 'ACTIVE')}
                               disabled={isUpdating}
                               title="Reactivate User"
+                              aria-label={`Reactivate ${user.fullName}`}
                               className="!p-1.5 !min-h-0 text-emerald-500 hover:text-emerald-400"
                             >
                               <CheckCircle2 className="w-4 h-4" />
@@ -148,6 +156,7 @@ export const AdminUsersPage: React.FC = () => {
                               onClick={() => handleStatusChange(user.id, 'SUSPENDED')}
                               disabled={isUpdating}
                               title="Suspend User"
+                              aria-label={`Suspend ${user.fullName}`}
                               className="!p-1.5 !min-h-0 text-amber-500 hover:text-amber-400"
                             >
                               <ShieldAlert className="w-4 h-4" />
@@ -159,6 +168,7 @@ export const AdminUsersPage: React.FC = () => {
                               onClick={() => handleStatusChange(user.id, 'BANNED')}
                               disabled={isUpdating}
                               title="Ban User"
+                              aria-label={`Ban ${user.fullName}`}
                               className="!p-1.5 !min-h-0"
                             >
                               <Ban className="w-4 h-4" />
