@@ -4,9 +4,7 @@ import { extractIdString, type PopulatedOrId } from '../../../../common/types/mo
 
 export class UserSchemaMapper {
   static toDomain(doc: UserDocument): UserModel {
-    const favoriteMentors = (doc.favorite_mentors || []).map((m: PopulatedOrId) =>
-      extractIdString(m),
-    );
+    const favoriteMentors = this.mapFavoriteMentors(doc.favorite_mentors ?? []);
 
     return {
       id: doc._id.toString(),
@@ -32,5 +30,23 @@ export class UserSchemaMapper {
 
   static toDomainList(docs: UserDocument[]): UserModel[] {
     return docs.map((doc) => this.toDomain(doc));
+  }
+
+  private static mapFavoriteMentors(entries: unknown[]): (string | UserModel)[] {
+    return entries.map((entry) => {
+      if (this.isPopulatedUser(entry)) {
+        return this.toDomain(entry);
+      }
+      return extractIdString(entry as PopulatedOrId);
+    });
+  }
+
+  private static isPopulatedUser(entry: unknown): entry is UserDocument {
+    if (typeof entry !== 'object' || entry === null) return false;
+    const candidate = entry as { email?: unknown; full_name?: unknown };
+    return (
+      typeof candidate.email === 'string' &&
+      typeof candidate.full_name === 'string'
+    );
   }
 }
