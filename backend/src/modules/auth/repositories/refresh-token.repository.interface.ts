@@ -13,6 +13,5 @@ export interface IRefreshTokenRepository {
     replacedByTokenHash: string,
     rotatedAt: Date,
   ): Promise<boolean>;
-  revokeByTokenHash(tokenHash: string, revokedAt: Date): Promise<void>;
   revokeAllForUser(userId: string, revokedAt: Date): Promise<void>;
 }

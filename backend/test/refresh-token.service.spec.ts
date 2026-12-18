@@ -28,7 +28,6 @@ describe('RefreshTokenService', () => {
   const createMock = vi.fn();
   const findByTokenHashMock = vi.fn();
   const markAsRotatedMock = vi.fn();
-  const revokeByTokenHashMock = vi.fn();
   const revokeAllForUserMock = vi.fn();
   let service: RefreshTokenService;
 
@@ -38,7 +37,6 @@ describe('RefreshTokenService', () => {
       create: createMock,
       findByTokenHash: findByTokenHashMock,
       markAsRotated: markAsRotatedMock,
-      revokeByTokenHash: revokeByTokenHashMock,
       revokeAllForUser: revokeAllForUserMock,
     } as unknown as IRefreshTokenRepository;
     service = new RefreshTokenService(repository);
@@ -122,13 +120,18 @@ describe('RefreshTokenService', () => {
     expect(createMock).not.toHaveBeenCalled();
   });
 
-  it('revokes a single token by hash and all tokens for a user', async () => {
-    await service.revokeRefreshToken('raw-token');
-    expect(revokeByTokenHashMock).toHaveBeenCalledWith(
-      hashOf('raw-token'),
-      expect.any(Date),
+  it('resolves the token owner for status checks', async () => {
+    findByTokenHashMock.mockResolvedValueOnce(makeStoredToken());
+    await expect(service.resolveTokenOwnerId('raw-token')).resolves.toBe(
+      'user-1',
     );
+    expect(findByTokenHashMock).toHaveBeenCalledWith(hashOf('raw-token'));
 
+    findByTokenHashMock.mockResolvedValueOnce(null);
+    await expect(service.resolveTokenOwnerId('missing')).resolves.toBeNull();
+  });
+
+  it('revokes all tokens for a user', async () => {
     await service.revokeAllRefreshTokens('user-1');
     expect(revokeAllForUserMock).toHaveBeenCalledWith(
       'user-1',

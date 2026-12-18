@@ -58,15 +58,6 @@ export class RefreshTokenRepository implements IRefreshTokenRepository {
     return result.modifiedCount > 0;
   }
 
-  async revokeByTokenHash(tokenHash: string, revokedAt: Date): Promise<void> {
-    await this.refreshTokenModel
-      .updateOne(
-        { token_hash: tokenHash, revoked_at: { $exists: false } },
-        { $set: { revoked_at: revokedAt } },
-      )
-      .exec();
-  }
-
   async revokeAllForUser(userId: string, revokedAt: Date): Promise<void> {
     if (!Types.ObjectId.isValid(userId)) {
       return;

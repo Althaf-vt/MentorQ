@@ -60,11 +60,11 @@ export class RefreshTokenService {
     };
   }
 
-  async revokeRefreshToken(rawToken: string): Promise<void> {
-    await this.refreshTokenRepository.revokeByTokenHash(
+  async resolveTokenOwnerId(rawToken: string): Promise<string | null> {
+    const record = await this.refreshTokenRepository.findByTokenHash(
       this.hashToken(rawToken),
-      new Date(),
     );
+    return record?.userId ?? null;
   }
 
   async revokeAllRefreshTokens(userId: string): Promise<void> {
