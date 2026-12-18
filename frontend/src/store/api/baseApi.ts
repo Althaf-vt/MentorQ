@@ -1,10 +1,11 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query'
+import { API_BASE_URL } from '@/lib/apiConfig'
 import { getToken, getActiveRole, roleFromUser } from '@/lib/roleContext'
 import { logout, tokenRefreshed } from '@/store/slices/authSlice'
 import type { AuthResponse, ReauthExtraOptions } from '@/types/auth.types'
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:3133/api/v1'
+const baseUrl = API_BASE_URL
 
 // ---------------------------------------------------------------------------
 // Raw base query — attaches the role-namespaced Bearer token and sends the
