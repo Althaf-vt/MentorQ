@@ -36,9 +36,13 @@ export class SessionsController {
 
   @Get('ticket/:ticketId')
   async getSessionByTicketId(
+    @Request() req: AuthenticatedRequest,
     @Param('ticketId') ticketId: string,
   ): Promise<SessionResponseDto | null> {
-    const session = await this.sessionsService.getSessionByTicketId(ticketId);
+    const session = await this.sessionsService.getSessionByTicketId(
+      ticketId,
+      req.user.id,
+    );
     return session ? SessionDtoMapper.toResponseDto(session) : null;
   }
 
@@ -48,7 +52,11 @@ export class SessionsController {
     @Body() endSessionDto: EndSessionDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<SessionResponseDto> {
-    const session = await this.sessionsService.endSession(id, endSessionDto.notes, req.user.id);
+    const session = await this.sessionsService.endSession(
+      id,
+      req.user,
+      endSessionDto.notes,
+    );
     return SessionDtoMapper.toResponseDto(session);
   }
 

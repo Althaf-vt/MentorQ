@@ -1,18 +1,24 @@
-export const SESSION_STATUS = {
-  ACTIVE: 'ACTIVE',
-  COMPLETED: 'COMPLETED',
-  ABANDONED: 'ABANDONED',
+export { SESSION_STATUS, type SessionStatusType } from '../../../common/constants/session-status.constants.js';
+
+export const SESSION_ENDED_BY_ROLE = {
+  MENTOR: 'MENTOR',
+  STUDENT: 'STUDENT',
 } as const;
 
-export type SessionStatusType = (typeof SESSION_STATUS)[keyof typeof SESSION_STATUS];
+export type SessionEndedByRole =
+  (typeof SESSION_ENDED_BY_ROLE)[keyof typeof SESSION_ENDED_BY_ROLE];
+
+const MS_PER_MINUTE = 60 * 1000;
 
 export const SESSION_CONFIG = {
   DEFAULT_ALLOCATED_MINUTES: 15,
-  STALE_INACTIVITY_THRESHOLD_MS: 15 * 60 * 1000,
+  MS_PER_MINUTE,
+  STALE_INACTIVITY_THRESHOLD_MS: 15 * MS_PER_MINUTE,
   ABANDONED_REASON: 'Automatically abandoned due to inactivity',
 } as const;
 
 export const SESSION_ERROR_MESSAGES = {
   NOT_FOUND: 'Session not found',
-  NOT_FOUND_DURING_UPDATE: 'Session not found during update',
+  NOT_PARTICIPANT: 'You are not a participant in this session.',
+  NOT_ACTIVE: 'Session is not active.',
 } as const;

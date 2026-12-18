@@ -14,7 +14,13 @@ import {
   SessionFocusStartedEvent,
   SessionEndedEvent,
 } from '../events/session-lifecycle.events.js';
-import { SESSION_CONFIG, SESSION_ERROR_MESSAGES } from '../constants/sessions.constants.js';
+import {
+  SESSION_CONFIG,
+  SESSION_ENDED_BY_ROLE,
+  SESSION_ERROR_MESSAGES,
+  type SessionEndedByRole,
+} from '../constants/sessions.constants.js';
+import { SessionDtoMapper } from '../mappers/session.dto-mapper.js';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
@@ -52,6 +58,8 @@ export class SessionsService {
       return existingSession;
     }
 
+    await this.ticketsService.activateTicketForSession(ticketId);
+
     const session = await this.sessionsRepository.create({
       ticketId,
       mentorId,
@@ -59,8 +67,6 @@ export class SessionsService {
       allocatedMinutes: ticket.requestedMinutes || SESSION_CONFIG.DEFAULT_ALLOCATED_MINUTES,
       startedAt: new Date(),
     });
-
-    await this.ticketsService.activateTicketForSession(ticketId);
 
     // Notify student and ticket rooms in real time via domain event
     this.eventEmitter.emit(
@@ -78,25 +84,48 @@ export class SessionsService {
     return session;
   }
 
-  async endSession(sessionId: string, resolutionNotes?: string, userId?: string): Promise<SessionModel> {
-    const session = await this.sessionsRepository.findById(sessionId);
-    if (!session) {
-      throw new AppException(ErrorCode.SESSION_NOT_FOUND, SESSION_ERROR_MESSAGES.NOT_FOUND);
-    }
+  async assertParticipant(
+    sessionId: string,
+    userId: string,
+  ): Promise<SessionModel> {
+    const session = await this.findSessionOrThrow(sessionId);
+    return this.assertSessionParticipant(session, userId);
+  }
 
+  async endSession(
+    sessionId: string,
+    actor: ActorContext,
+    resolutionNotes?: string,
+  ): Promise<SessionModel> {
+    const session = await this.assertParticipant(sessionId, actor.id);
+    return this.completeActiveSession(session, resolutionNotes, actor.id);
+  }
+
+  private async completeActiveSession(
+    session: SessionModel,
+    resolutionNotes?: string,
+    actorId?: string,
+  ): Promise<SessionModel> {
     const endedAt = new Date();
     const actualDuration = Math.ceil(
-      (endedAt.getTime() - session.startedAt.getTime()) / (1000 * 60),
+      (endedAt.getTime() - session.startedAt.getTime()) /
+        SESSION_CONFIG.MS_PER_MINUTE,
     );
 
-    const updatedSession = await this.sessionsRepository.complete(sessionId, {
-      endedAt,
-      actualDurationMinutes: actualDuration,
-      resolutionNotes,
-    });
+    const updatedSession = await this.sessionsRepository.completeIfActive(
+      session.id,
+      {
+        endedAt,
+        actualDurationMinutes: actualDuration,
+        resolutionNotes,
+      },
+    );
 
     if (!updatedSession) {
-      throw new AppException(ErrorCode.SESSION_NOT_FOUND, SESSION_ERROR_MESSAGES.NOT_FOUND_DURING_UPDATE);
+      throw new AppException(
+        ErrorCode.CONFLICT,
+        SESSION_ERROR_MESSAGES.NOT_ACTIVE,
+      );
     }
 
     await this.ticketsService.completeTicketForSession(
@@ -104,17 +133,18 @@ export class SessionsService {
       resolutionNotes,
     );
 
-    // Determine who initiated session completion
-    let endedByRole: 'MENTOR' | 'STUDENT' | undefined;
-    if (userId) {
-      const mentorIdStr = session.mentorId;
-      endedByRole = mentorIdStr === userId ? 'MENTOR' : 'STUDENT';
+    let endedByRole: SessionEndedByRole | undefined;
+    if (actorId) {
+      endedByRole =
+        session.mentorId === actorId
+          ? SESSION_ENDED_BY_ROLE.MENTOR
+          : SESSION_ENDED_BY_ROLE.STUDENT;
     }
 
     // Notify session participants via domain event
     this.eventEmitter.emit(
       SESSION_EVENTS.ENDED,
-      new SessionEndedEvent(sessionId, resolutionNotes, userId, endedByRole),
+      new SessionEndedEvent(session.id, resolutionNotes, actorId, endedByRole),
     );
 
     return updatedSession;
@@ -139,25 +169,50 @@ export class SessionsService {
   async getSessionById(sessionId: string): Promise<SessionSummary | null> {
     const session = await this.sessionsRepository.findById(sessionId);
     if (!session) return null;
-    return {
-      id: session.id,
-      ticketId: session.ticketId,
-      mentorId: session.mentorId,
-      studentId: session.studentId,
-      sessionStatus: session.sessionStatus,
-      startedAt: session.startedAt,
-      allocatedMinutes: session.allocatedMinutes,
-    };
+    return SessionDtoMapper.toSummary(session);
   }
 
-  async getSessionCount(query: Record<string, unknown> = {}): Promise<number> {
-    return this.sessionsRepository.count(query);
+  async getSessionCount(): Promise<number> {
+    return this.sessionsRepository.countAll();
   }
 
-  async getSessionByTicketId(ticketId: string): Promise<SessionModel | null> {
+  async getSessionByTicketId(
+    ticketId: string,
+    userId: string,
+  ): Promise<SessionModel | null> {
     const active = await this.sessionsRepository.findActiveByTicketId(ticketId);
-    if (active) return active;
-    return this.sessionsRepository.findByTicketId(ticketId);
+    if (active) {
+      return this.assertSessionParticipant(active, userId);
+    }
+    const session = await this.sessionsRepository.findByTicketId(ticketId);
+    if (!session) {
+      return null;
+    }
+    return this.assertSessionParticipant(session, userId);
+  }
+
+  private async findSessionOrThrow(sessionId: string): Promise<SessionModel> {
+    const session = await this.sessionsRepository.findById(sessionId);
+    if (!session) {
+      throw new AppException(
+        ErrorCode.SESSION_NOT_FOUND,
+        SESSION_ERROR_MESSAGES.NOT_FOUND,
+      );
+    }
+    return session;
+  }
+
+  private assertSessionParticipant(
+    session: SessionModel,
+    userId: string,
+  ): SessionModel {
+    if (session.mentorId !== userId && session.studentId !== userId) {
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        SESSION_ERROR_MESSAGES.NOT_PARTICIPANT,
+      );
+    }
+    return session;
   }
 
   @Cron(CronExpression.EVERY_5_MINUTES)
@@ -167,8 +222,8 @@ export class SessionsService {
 
     for (const session of staleSessions) {
       try {
-        await this.endSession(
-          session.id,
+        await this.completeActiveSession(
+          session,
           SESSION_CONFIG.ABANDONED_REASON,
         );
         this.logger.log(`Abandoned session ${session.id} closed by Cron Job.`);
