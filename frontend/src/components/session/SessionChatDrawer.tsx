@@ -108,7 +108,7 @@ export const SessionChatDrawer: React.FC<SessionChatDrawerProps> = ({
         ) : (
           messages.map((m) => {
             const isStudent =
-              m.sender_id === currentUserId ? !isMentor : isMentor
+              m.senderId === currentUserId ? !isMentor : isMentor
             const author = isStudent ? 'student' : 'mentor'
             const authorLabel = isStudent
               ? isMentor
@@ -118,8 +118,8 @@ export const SessionChatDrawer: React.FC<SessionChatDrawerProps> = ({
               ? 'You'
               : mentorName || 'Mentor'
 
-            const timeStr = m.sent_at
-              ? new Date(m.sent_at).toLocaleTimeString([], {
+            const timeStr = m.sentAt
+              ? new Date(m.sentAt).toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
                 })
@@ -127,7 +127,7 @@ export const SessionChatDrawer: React.FC<SessionChatDrawerProps> = ({
 
             return (
               <article
-                key={m._id}
+                key={m.id}
                 className="live-message"
                 data-author={author}
               >
@@ -135,7 +135,7 @@ export const SessionChatDrawer: React.FC<SessionChatDrawerProps> = ({
                   <strong>{authorLabel}</strong>
                   {timeStr && <time>{timeStr}</time>}
                 </div>
-                <p>{m.message_text}</p>
+                <p>{m.messageText}</p>
               </article>
             )
           })

@@ -42,14 +42,52 @@ export interface Session {
 }
 
 export interface Message {
-  _id: string
-  session_id: string
-  sender_id: string
-  message_text: string
-  sent_at: string
-  read_status: boolean
-  createdAt: string
-  updatedAt: string
+  id: string
+  sessionId: string
+  senderId: string
+  messageText: string
+  sentAt: string
+  readStatus: boolean
+  clientMessageId?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface WebRtcOfferSignal {
+  type: 'offer'
+  sdp: RTCSessionDescriptionInit
+}
+
+export interface WebRtcAnswerSignal {
+  type: 'answer'
+  sdp: RTCSessionDescriptionInit
+}
+
+export interface WebRtcCandidateSignal {
+  type: 'candidate'
+  candidate: RTCIceCandidateInit
+}
+
+export type WebRtcSignal =
+  | WebRtcOfferSignal
+  | WebRtcAnswerSignal
+  | WebRtcCandidateSignal
+
+export interface WebRtcSignalPayload {
+  sessionId: string
+  data: WebRtcSignal
+}
+
+export interface WebRtcSignalEvent {
+  senderId: string
+  data: WebRtcSignal
+}
+
+export interface SessionEndedEvent {
+  sessionId?: string
+  resolutionNotes?: string
+  endedByRole?: string
+  endedByUserId?: string
 }
 
 export type NotificationType = 'SYSTEM' | 'TICKET' | 'SESSION' | 'REVIEW'
