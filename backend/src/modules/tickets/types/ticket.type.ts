@@ -11,6 +11,12 @@ export interface TicketStatusHistoryItem {
   feedback_note?: string;
 }
 
+export interface TicketStatusHistoryDto {
+  status: TicketStatusType;
+  timestamp: Date;
+  feedbackNote?: string;
+}
+
 export type TicketStatusHistory = TicketStatusHistoryItem;
 
 export interface CreateTicketInput {
