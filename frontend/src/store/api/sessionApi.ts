@@ -11,11 +11,11 @@ export const sessionApi = baseApi.injectEndpoints({
       invalidatesTags: ['Ticket', 'Queue'],
     }),
 
-    endSession: builder.mutation<Session, { id: string; resolution_notes?: string }>({
-      query: ({ id, resolution_notes }) => ({
+    endSession: builder.mutation<Session, { id: string; resolutionNotes?: string }>({
+      query: ({ id, resolutionNotes }) => ({
         url: `/sessions/${id}/end`,
         method: 'POST',
-        body: { resolution_notes },
+        body: { resolutionNotes },
       }),
       invalidatesTags: ['Ticket', 'Queue'],
     }),

@@ -30,6 +30,12 @@ const RTC_CONFIG: RTCConfiguration = {
   ],
 }
 
+const TIMER_TICK_MS = 1000
+const MS_PER_SECOND = 1000
+const SECONDS_PER_MINUTE = 60
+const MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND
+const DEFAULT_ALLOCATED_MINUTES = 15
+
 export const SessionFocusModePage: React.FC = () => {
   const { ticketId } = useParams<{ ticketId: string }>()
   const navigate = useNavigate()
@@ -70,7 +76,7 @@ export const SessionFocusModePage: React.FC = () => {
   const { data: mtrSess } = useGetActiveMentorSessionQuery()
 
   const activeSess = ticketSession || stdSess || mtrSess
-  const sId = activeSess?._id
+  const sId = activeSess?.id
 
   // Chat queries & mutations
   const { data: serverMessages = [], refetch: refMsg } = useGetSessionMessagesQuery(sId || '', { skip: !sId })
@@ -79,8 +85,7 @@ export const SessionFocusModePage: React.FC = () => {
   const [createReview, { isLoading: isReviewing }] = useCreateReviewMutation()
 
   // Live countdown timer state
-  const totalDurationMinutes = ticket?.requestedMinutes || 15
-  const [timeLeft, setTimeLeft] = useState(totalDurationMinutes * 60)
+  const [now, setNow] = useState(() => Date.now())
 
   // Sync server messages into localMessages
   useEffect(() => {
@@ -107,14 +112,27 @@ export const SessionFocusModePage: React.FC = () => {
     }
   }, [serverMessages])
 
-  // Timer countdown
+  // Wall-clock tick for the derived countdown timer
   useEffect(() => {
-    if (timeLeft <= 0 || peerEndedInfo) return
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1))
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [timeLeft, peerEndedInfo])
+    const id = window.setInterval(() => setNow(Date.now()), TIMER_TICK_MS)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const allocatedMinutes =
+    activeSess?.allocatedMinutes ?? ticket?.requestedMinutes ?? DEFAULT_ALLOCATED_MINUTES
+  const timeLeft = activeSess?.startedAt
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(activeSess.startedAt).getTime() + allocatedMinutes * MS_PER_MINUTE - now) /
+            MS_PER_SECOND,
+        ),
+      )
+    : allocatedMinutes * SECONDS_PER_MINUTE
+  const progress = Math.max(
+    0,
+    Math.min(1, timeLeft / (allocatedMinutes * SECONDS_PER_MINUTE)),
+  )
 
   // Cleanup on unmount
   useEffect(() => {
@@ -429,15 +447,17 @@ export const SessionFocusModePage: React.FC = () => {
   }
 
   const formatTimer = (s: number) =>
-    `${Math.floor(s / 60)
+    `${Math.floor(s / SECONDS_PER_MINUTE)
       .toString()
-      .padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
+      .padStart(2, '0')}:${(s % SECONDS_PER_MINUTE).toString().padStart(2, '0')}`
 
   const hasLocalScreen = Boolean(screen && localScreenStream)
   const hasRemoteScreen = Boolean(remoteScreen && remoteScreenStream)
   const isDualScreen = hasLocalScreen && hasRemoteScreen
-  const progress = Math.max(0, Math.min(1, timeLeft / (totalDurationMinutes * 60)))
-  const isEnded = timeLeft === 0 || Boolean(peerEndedInfo)
+  const isEnded =
+    timeLeft === 0 ||
+    Boolean(peerEndedInfo) ||
+    (activeSess ? activeSess.sessionStatus !== 'ACTIVE' : false)
 
   const mentorNameDisplay = 'Mentor'
 

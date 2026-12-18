@@ -23,22 +23,22 @@ export interface Ticket {
   updatedAt?: string
 }
 
-export type SessionStatus = 'ACTIVE' | 'COMPLETED' | 'TERMINATED'
+export type SessionStatus = 'ACTIVE' | 'COMPLETED' | 'ABANDONED'
 
 export interface Session {
-  _id: string
-  ticket_id: string | Ticket
-  mentor_id: string | { _id: string; fullName: string; email: string }
-  student_id: string | { _id: string; fullName: string; email: string }
-  started_at: string
-  allocated_minutes: number
-  extended_minutes: number
-  ended_at?: string
-  actual_duration_minutes?: number
-  session_status: SessionStatus
-  resolution_notes?: string
-  createdAt: string
-  updatedAt: string
+  id: string
+  ticketId: string
+  mentorId: string
+  studentId: string
+  startedAt: string
+  allocatedMinutes: number
+  extendedMinutes: number
+  endedAt: string | null
+  actualDurationMinutes: number
+  sessionStatus: SessionStatus
+  resolutionNotes: string | null
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Message {
@@ -67,12 +67,12 @@ export interface Notification {
 }
 
 export interface Review {
-  _id: string
+  id: string
   sessionId: string
-  rating: number
-  feedbackText: string
   studentId: string
   mentorId: string
-  createdAt: string
-  updatedAt: string
+  rating: number
+  feedbackText?: string
+  createdAt?: string
+  updatedAt?: string
 }
