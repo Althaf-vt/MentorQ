@@ -1,18 +1,35 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+} from 'class-validator';
+import {
+  AUTH_CONFIG,
+  AUTH_VALIDATION_MESSAGES,
+  SELF_REGISTERABLE_ROLES,
+} from '../constants/auth.constants.js';
 
 export class RegisterDto {
-  @IsEmail({}, { message: 'A valid email address is required.' })
+  @IsEmail({}, { message: AUTH_VALIDATION_MESSAGES.VALID_EMAIL_REQUIRED })
   email: string;
 
   @IsString()
-  @IsNotEmpty({ message: 'Full name is required.' })
+  @IsNotEmpty({ message: AUTH_VALIDATION_MESSAGES.FULL_NAME_REQUIRED })
   fullName: string;
 
   @IsString()
-  @MinLength(6, { message: 'Password must be at least 6 characters long.' })
+  @MinLength(AUTH_CONFIG.PASSWORD_MIN_LENGTH, {
+    message: AUTH_VALIDATION_MESSAGES.PASSWORD_TOO_SHORT,
+  })
   password: string;
 
   @IsOptional()
   @IsString()
+  @IsIn(SELF_REGISTERABLE_ROLES, {
+    message: AUTH_VALIDATION_MESSAGES.ROLE_INVALID,
+  })
   role?: string;
 }

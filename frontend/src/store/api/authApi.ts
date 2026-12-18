@@ -1,10 +1,15 @@
 import { baseApi } from './baseApi'
 import type {
+  AuthMessageResponse,
   AuthResponse,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   User,
   UserRole,
+  VerifyResetOtpRequest,
+  VerifyResetOtpResponse,
 } from '@/types/auth.types'
 
 export const authApi = baseApi.injectEndpoints({
@@ -41,6 +46,35 @@ export const authApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
+    }),
+    forgotPassword: builder.mutation<AuthMessageResponse, ForgotPasswordRequest>({
+      query: (body) => ({
+        url: '/auth/forgot-password',
+        method: 'POST',
+        body,
+      }),
+    }),
+    verifyResetOtp: builder.mutation<VerifyResetOtpResponse, VerifyResetOtpRequest>({
+      query: (body) => ({
+        url: '/auth/verify-reset-otp',
+        method: 'POST',
+        body,
+      }),
+    }),
+    resetPassword: builder.mutation<AuthMessageResponse, ResetPasswordRequest>({
+      query: (body) => ({
+        url: '/auth/reset-password',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    logout: builder.mutation<{ message: string }, void>({
+      query: () => ({
+        url: '/auth/logout',
+        method: 'POST',
+      }),
+      invalidatesTags: ['User'],
     }),
     getMe: builder.query<{ status: string; data: User }, void>({
       query: () => '/users/me',
@@ -89,6 +123,10 @@ export const {
   useRegisterMutation,
   useSendOtpMutation,
   useVerifyOtpMutation,
+  useForgotPasswordMutation,
+  useVerifyResetOtpMutation,
+  useResetPasswordMutation,
+  useLogoutMutation,
   useGetMeQuery,
   useUpdateMeMutation,
   useUploadAvatarMutation,

@@ -463,7 +463,17 @@ dialog.mqds-modal.session-detail { width: min(620px, 94vw); }
   box-shadow: var(--mqds-overlay-panel-rim);
   color: var(--mqds-text);
 }
-.session-feedback > .mqds-button { margin-top: 10px; }
+.session-error-banner {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--mqds-error);
+  border-radius: 9px;
+  background: var(--mqds-field);
+  color: var(--mqds-text);
+}
+.session-error-banner h3 { margin: 0; font-size: .92rem; }
+.session-error-banner p { margin: 4px 0 0; font-size: .86rem; }
+.session-error-banner > .mqds-button { margin-top: 10px; }
 .session-saved-feedback {
   margin-top: 8px;
   padding: 10px;
@@ -472,6 +482,7 @@ dialog.mqds-modal.session-detail { width: min(620px, 94vw); }
   color: var(--mqds-text);
 }
 .session-saved-feedback p { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.session-feedback-empty { margin: 8px 0 0; color: var(--mqds-muted); font-size: .86rem; }
 .session-feedback-form { display: grid; gap: 10px; margin-top: 12px; }
 .session-feedback-form fieldset { margin: 0; padding: 0; border: 0; }
 .session-feedback-form legend { font-size: .88rem; font-weight: 650; }
@@ -497,7 +508,6 @@ dialog.mqds-modal.session-detail { width: min(620px, 94vw); }
 .session-rating input:checked + span { background-color: var(--mqds-primary); color: #fff; }
 .session-rating input:focus-visible + span { outline: 2px solid var(--mqds-focus); outline-offset: 2px; }
 .session-feedback-actions { justify-content: flex-end; }
-.session-feedback-status:not(:empty) { margin-top: 8px; color: var(--mqds-text); font-weight: 650; }
 
 dialog.mqds-modal.student-profile-dialog { width: min(470px, 94vw); }
 

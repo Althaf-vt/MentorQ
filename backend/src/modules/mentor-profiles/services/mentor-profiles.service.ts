@@ -5,8 +5,8 @@ import {
 } from '../repositories/mentor-profiles.repository.interface.js';
 import {
   MentorProfileModel,
-  CreateMentorProfileInput,
   UpdateMentorProfileInput,
+  MentorProfileDefaults,
 } from '../types/mentor-profile.type.js';
 import { MENTOR_PROFILE_DEFAULTS } from '../constants/mentor-profiles.constants.js';
 import { UpdateMentorConfigDto } from '../dto/update-mentor-config.dto.js';
@@ -56,14 +56,16 @@ export class MentorProfilesService {
       updateInput.operatingHours = {
         start: updateDto.operatingHours.startTime,
         end: updateDto.operatingHours.endTime,
-        timezone: MENTOR_PROFILE_DEFAULTS.OPERATING_HOURS_TIMEZONE,
+        timezone:
+          updateDto.operatingHours.timezone ??
+          MENTOR_PROFILE_DEFAULTS.OPERATING_HOURS_TIMEZONE,
       };
     }
     if (updateDto.expertiseTags) {
       updateInput.expertiseTags = updateDto.expertiseTags;
     }
 
-    const defaultInput: CreateMentorProfileInput = {
+    const defaultInput: MentorProfileDefaults = {
       userId,
       expertiseTags: updateInput.expertiseTags || [],
       dailyAvailableMinutes: updateInput.dailyAvailableMinutes ?? MENTOR_PROFILE_DEFAULTS.DAILY_AVAILABLE_MINUTES,

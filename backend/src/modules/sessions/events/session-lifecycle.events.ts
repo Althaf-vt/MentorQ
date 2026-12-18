@@ -1,3 +1,5 @@
+import type { SessionEndedByRole } from '../constants/sessions.constants.js';
+
 export interface FocusModeStartedPayload {
   sessionId: string;
   ticketId: string;
@@ -16,7 +18,7 @@ export class SessionEndedEvent {
     public readonly sessionId: string,
     public readonly resolutionNotes?: string,
     public readonly userId?: string,
-    public readonly endedByRole?: 'MENTOR' | 'STUDENT',
+    public readonly endedByRole?: SessionEndedByRole,
   ) {}
 }
 

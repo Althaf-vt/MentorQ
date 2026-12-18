@@ -17,12 +17,12 @@ function minutesSinceMidnight(time: string) {
 }
 
 const mentorConfigSchema = z.object({
-  is_online: z.boolean(),
-  daily_available_minutes: z.number({ error: 'Enter the number of minutes.' })
+  isOnline: z.boolean(),
+  dailyAvailableMinutes: z.number({ error: 'Enter the number of minutes.' })
     .int('Enter a whole number of minutes.')
     .min(15, 'Enter at least 15 minutes.')
     .max(1440, 'Enter no more than 1,440 minutes.'),
-  operating_hours: z.object({
+  operatingHours: z.object({
     start: z.string().regex(timePattern, 'Enter a start time.'),
     end: z.string().regex(timePattern, 'Enter an end time.'),
     timezone: z.string(),
@@ -30,24 +30,19 @@ const mentorConfigSchema = z.object({
     ({ start, end }) => !timePattern.test(start) || !timePattern.test(end) || start < end,
     { message: 'Start time must be before end time.', path: ['start'] },
   ),
-}).refine(({ operating_hours: { start, end }, daily_available_minutes }) => {
+}).refine(({ operatingHours: { start, end }, dailyAvailableMinutes }) => {
   if (!timePattern.test(start) || !timePattern.test(end) || start >= end) return true
-  return daily_available_minutes <= minutesSinceMidnight(end) - minutesSinceMidnight(start)
-}, { message: 'The daily limit must fit within your operating hours.', path: ['daily_available_minutes'] })
+  return dailyAvailableMinutes <= minutesSinceMidnight(end) - minutesSinceMidnight(start)
+}, { message: 'The daily limit must fit within your operating hours.', path: ['dailyAvailableMinutes'] })
 
 type MentorConfigFormValues = z.infer<typeof mentorConfigSchema>
-type ConfigurationProfile = Partial<MentorProfile> & {
-  isOnline?: boolean
-  dailyAvailableMinutes?: number
-  operatingHours?: Partial<MentorConfigFormValues['operating_hours']>
-}
 
-function formValues(profile: ConfigurationProfile): MentorConfigFormValues {
-  const hours = profile.operatingHours ?? profile.operating_hours
+function formValues(profile: Partial<MentorProfile>): MentorConfigFormValues {
+  const hours = profile.operatingHours
   return {
-    is_online: profile.isOnline ?? profile.is_online ?? false,
-    daily_available_minutes: profile.dailyAvailableMinutes ?? profile.daily_available_minutes ?? 90,
-    operating_hours: {
+    isOnline: profile.isOnline ?? false,
+    dailyAvailableMinutes: profile.dailyAvailableMinutes ?? 90,
+    operatingHours: {
       start: hours?.start || '09:00',
       end: hours?.end || '18:00',
       timezone: hours?.timezone || 'Asia/Kolkata',
@@ -83,7 +78,7 @@ export function MentorConfigurationPage() {
   }, [profile, reset])
 
   useEffect(() => {
-    if (editing) setFocus('daily_available_minutes')
+    if (editing) setFocus('dailyAvailableMinutes')
     else if (returnToEditButton.current) {
       editButton.current?.focus()
       returnToEditButton.current = false
@@ -92,7 +87,7 @@ export function MentorConfigurationPage() {
 
   const [isOnline, dailyMinutes, { start, end, timezone }] = useWatch({
     control,
-    name: ['is_online', 'daily_available_minutes', 'operating_hours'],
+    name: ['isOnline', 'dailyAvailableMinutes', 'operatingHours'],
   })
 
   function closeEditor() {
@@ -112,12 +107,12 @@ export function MentorConfigurationPage() {
 
     try {
       const result = await updateProfile({
-        isOnline: values.is_online,
-        dailyAvailability: values.daily_available_minutes,
+        isOnline: values.isOnline,
+        dailyAvailability: values.dailyAvailableMinutes,
         operatingHours: {
-          startTime: values.operating_hours.start,
-          endTime: values.operating_hours.end,
-          timezone: values.operating_hours.timezone,
+          startTime: values.operatingHours.start,
+          endTime: values.operatingHours.end,
+          timezone: values.operatingHours.timezone,
         },
       }).unwrap()
       reset(formValues(result.data))
@@ -146,7 +141,7 @@ export function MentorConfigurationPage() {
               <div>
                 <h2 id="mentor-availability-title">On-demand calls</h2>
                 <p id="mentor-availability-description">
-                  {dirtyFields.is_online
+                  {dirtyFields.isOnline
                     ? 'Save changes to update your availability.'
                     : 'Accept live mentoring requests from students.'}
                 </p>
@@ -160,7 +155,7 @@ export function MentorConfigurationPage() {
               aria-describedby="mentor-availability-description"
               className="settings-theme-switch mentor-config-switch"
               onClick={() => {
-                setValue('is_online', !isOnline, { shouldDirty: true })
+                setValue('isOnline', !isOnline, { shouldDirty: true })
                 setFeedback(null)
               }}
               disabled={isSaving}
@@ -227,8 +222,8 @@ export function MentorConfigurationPage() {
                       max={1440}
                       step={15}
                       readOnly={isSaving}
-                      {...register('daily_available_minutes', { valueAsNumber: true })}
-                      error={errors.daily_available_minutes?.message}
+                      {...register('dailyAvailableMinutes', { valueAsNumber: true })}
+                      error={errors.dailyAvailableMinutes?.message}
                     />
                   </div>
                   <div className="mentor-config-times">
@@ -236,15 +231,15 @@ export function MentorConfigurationPage() {
                       label="Start time"
                       type="time"
                       readOnly={isSaving}
-                      {...register('operating_hours.start', { deps: 'daily_available_minutes' })}
-                      error={errors.operating_hours?.start?.message}
+                      {...register('operatingHours.start', { deps: 'dailyAvailableMinutes' })}
+                      error={errors.operatingHours?.start?.message}
                     />
                     <Input
                       label="End time"
                       type="time"
                       readOnly={isSaving}
-                      {...register('operating_hours.end', { deps: ['operating_hours.start', 'daily_available_minutes'] })}
-                      error={errors.operating_hours?.end?.message}
+                      {...register('operatingHours.end', { deps: ['operatingHours.start', 'dailyAvailableMinutes'] })}
+                      error={errors.operatingHours?.end?.message}
                     />
                   </div>
                   <p className="mentor-config-zone">Time zone <span>{timezone}</span></p>

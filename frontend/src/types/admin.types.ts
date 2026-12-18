@@ -1,3 +1,5 @@
+import type { UserRole, UserStatus } from './auth.types'
+
 export interface PlatformSettings {
   allowStudentRegistration: boolean;
   allowMentorRegistration: boolean;
@@ -34,13 +36,14 @@ export interface AdminMetrics {
 }
 
 export interface AdminUserListItem {
-  id: string;
-  full_name: string;
-  email: string;
-  role: 'STUDENT' | 'MENTOR' | 'ADMIN';
-  status: 'ACTIVE' | 'SUSPENDED' | 'BANNED';
-  is_verified: boolean;
-  created_at: string;
+  id: string
+  fullName: string
+  email: string
+  role: UserRole
+  status: UserStatus
+  isVerified: boolean
+  createdAt?: string
+  isOnline: boolean
 }
 
 export interface AdminUserListResponse {
@@ -53,7 +56,24 @@ export interface AdminUserListResponse {
   };
 }
 
+export interface AdminUserListParams {
+  page?: number
+  limit?: number
+  role?: UserRole
+}
+
 export interface UpdateUserStatusRequest {
-  id: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'BANNED';
+  status: UserStatus
+}
+
+export interface UpdateUserStatusArgs extends UpdateUserStatusRequest {
+  id: string
+}
+
+export interface AdminUserStatusResponse {
+  id: string
+  fullName: string
+  email: string
+  role: UserRole
+  status: UserStatus
 }

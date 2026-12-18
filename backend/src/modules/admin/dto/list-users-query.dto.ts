@@ -1,6 +1,9 @@
 import { IsOptional, IsInt, Min, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
-import { USER_ROLES } from '../../users/constants/users.constants.js';
+import {
+  USER_ROLES,
+  type UserRoleType,
+} from '../../../common/constants/roles.constants.js';
 
 export class ListUsersQueryDto {
   @IsOptional()
@@ -17,5 +20,5 @@ export class ListUsersQueryDto {
 
   @IsOptional()
   @IsEnum(USER_ROLES)
-  role?: string;
+  role?: UserRoleType;
 }

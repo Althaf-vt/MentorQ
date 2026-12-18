@@ -1,5 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
+import {
+  SESSION_STATUS,
+  type SessionStatusType,
+} from '../constants/sessions.constants.js';
 
 export type SessionDocument = Session & Document & { createdAt: Date; updatedAt: Date };
 
@@ -31,10 +35,10 @@ export class Session {
 
   @Prop({
     type: String,
-    enum: ['ACTIVE', 'COMPLETED', 'TERMINATED'],
-    default: 'ACTIVE',
+    enum: Object.values(SESSION_STATUS),
+    default: SESSION_STATUS.ACTIVE,
   })
-  session_status: string;
+  session_status: SessionStatusType;
 
   @Prop()
   resolution_notes: string;

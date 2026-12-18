@@ -2,27 +2,14 @@ import React, { useState, useRef, useMemo } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button, EmptyState, Modal, cardTiltHandlers } from '@/design-system'
 import { getMentorPrintTheme } from '@/components/preview/MentorPrints'
+import type { MentorDirectoryEntry } from '@/types/auth.types'
 
 const TILTS = [-12, 7, -4, -8, 11, -9, 6, -5, 10, -7]
 
-export interface FavoriteMentorItem {
-  id?: string
-  _id?: string
-  fullName?: string
-  full_name?: string
-  email?: string
-  avatarUrl?: string
-  avatar_url?: string
-  mentorProfile?: {
-    expertise_tags?: string[]
-    rating_avg?: number
-  }
-}
-
 export interface FavoriteMentorStackProps {
-  favorites: FavoriteMentorItem[]
+  favorites: MentorDirectoryEntry[]
   onRemove: (mentorId: string) => Promise<void> | void
-  onRequest?: (mentorId: string) => void
+  onRequest?: () => void
   onBrowse?: () => void
   isRemoving?: boolean
   className?: string
@@ -40,21 +27,20 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pointedId, setPointedId] = useState<string | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
-  const [pendingRemoval, setPendingRemoval] = useState<FavoriteMentorItem | null>(null)
+  const [pendingRemoval, setPendingRemoval] = useState<MentorDirectoryEntry | null>(null)
 
   // Map favorites to deterministic theme specs
   const saved = useMemo(() => {
-    return favorites.map((mentor, index) => {
-      const id = mentor.id || mentor._id || `mentor-${index}`
-      const name = mentor.fullName || mentor.full_name || mentor.email || 'Mentor'
-      const topic = mentor.mentorProfile?.expertise_tags?.[0] || 'General Guidance'
+    return favorites.map((mentor) => {
+      const id = mentor.id
+      const name = mentor.fullName || mentor.email || 'Mentor'
+      const topic = mentor.mentorProfile?.expertiseTags?.[0] || 'General Guidance'
       const theme = getMentorPrintTheme(id)
       return {
         id,
         name,
         topic,
         mentor,
-        index,
         paper: theme.paper,
         ink: theme.ink,
         printUrl: theme.printUrl,
@@ -69,13 +55,11 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
 
   const handleConfirmRemoval = async () => {
     if (!pendingRemoval) return
-    const targetId = pendingRemoval.id || pendingRemoval._id
-    if (targetId) {
-      if (selectedId === targetId) setSelectedId(null)
-      if (pointedId === targetId) setPointedId(null)
-      if (focusedId === targetId) setFocusedId(null)
-      await onRemove(targetId)
-    }
+    const targetId = pendingRemoval.id
+    if (selectedId === targetId) setSelectedId(null)
+    if (pointedId === targetId) setPointedId(null)
+    if (focusedId === targetId) setFocusedId(null)
+    await onRemove(targetId)
     setPendingRemoval(null)
   }
 
@@ -175,9 +159,9 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
                           <button
                             className="favorite-card-action favorite-card-request"
                             type="button"
-                            aria-label="Request a session"
-                            title="Request a session"
-                            onClick={() => onRequest(item.id)}
+                            aria-label="Request in pool"
+                            title="Request in pool"
+                            onClick={() => onRequest()}
                           >
                             <ArrowRight aria-hidden="true" />
                           </button>
@@ -198,7 +182,7 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
               ) : (
                 <p className="favorite-hint">
                   {onRequest
-                    ? 'Use the arrow to request a session or the heart to remove a favorite.'
+                    ? 'Use the arrow to request a session in the pool or the heart to remove a favorite.'
                     : 'Use the heart to remove a favorite.'}
                 </p>
               )}
@@ -228,7 +212,7 @@ export const FavoriteMentorStack: React.FC<FavoriteMentorStackProps> = ({
         variant="danger"
         title="Remove Favorite Mentor"
         description={`Are you sure you want to remove ${
-          pendingRemoval?.fullName || pendingRemoval?.full_name || 'this mentor'
+          pendingRemoval?.fullName || 'this mentor'
         } from your saved favorites?`}
         actions={
           <>

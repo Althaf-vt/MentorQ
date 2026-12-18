@@ -3,7 +3,17 @@ export const MENTOR_PROFILE_DEFAULTS = {
   REMAINING_MINUTES_TODAY: 90,
   IS_ONLINE: true,
   RATING_AVG: 0,
-  OPERATING_HOURS_START: '09:00 AM',
-  OPERATING_HOURS_END: '06:00 PM',
+  OPERATING_HOURS_START: '09:00',
+  OPERATING_HOURS_END: '18:00',
   OPERATING_HOURS_TIMEZONE: 'Asia/Kolkata',
 } as const;
+
+export const MENTOR_PROFILE_LIMITS = {
+  TIMEZONE_MAX_LENGTH: 64,
+} as const;
+
+export const MENTOR_PROFILE_ERROR_MESSAGES = {
+  INVALID_TIMEZONE: 'Timezone must be a valid IANA time zone.',
+} as const;
+
+export const DUPLICATE_KEY_ERROR_CODE = 11000;

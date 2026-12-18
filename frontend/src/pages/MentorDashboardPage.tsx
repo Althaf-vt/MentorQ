@@ -9,7 +9,8 @@ import {
   useClaimTicketMutation,
   useResolveTicketWithGuidanceMutation,
 } from '@/store/api/ticketApi'
-import { useStartSessionMutation } from '@/store/api/sessionApi'
+import { useGetSessionByTicketIdQuery, useStartSessionMutation } from '@/store/api/sessionApi'
+import { useGetSessionReviewQuery } from '@/store/api/reviewApi'
 import { socketService } from '@/services/socket.service'
 import { playNotificationSound } from '@/utils/audioUtils'
 import { useToastStore } from '@/store/toastStore'
@@ -30,8 +31,7 @@ import {
   SessionDetailModal,
   type SessionDetailData,
 } from '@/components/session/SessionDetailModal'
-import type { Ticket } from '@/types/operational.types'
-import type { MentorProfile } from '@/types/auth.types'
+import type { Review, Session, Ticket } from '@/types/operational.types'
 
 const historyTime = new Intl.DateTimeFormat('en-IN', {
   month: 'short',
@@ -42,10 +42,55 @@ const historyTime = new Intl.DateTimeFormat('en-IN', {
 
 const HISTORY_PER_PAGE = 5
 
-type DashboardMentorProfile = MentorProfile & {
-  isOnline?: boolean
-  dailyAvailableMinutes?: number
-  operatingHours?: MentorProfile['operating_hours']
+const mapHistoryTicketToSession = (
+  t: Ticket,
+  mentorName: string,
+  session?: Session | null,
+  review?: Review | null,
+): SessionDetailData => {
+  const ended = session?.endedAt || t.updatedAt || t.createdAt
+  const displayMentor = mentorName || 'You (Mentor)'
+
+  return {
+    id: session?.id ?? t.id,
+    title: t.topic,
+    mentor: displayMentor,
+    endedAt: ended,
+    outcome:
+      t.status === 'COMPLETED'
+        ? 'Mentorship session concluded and problem solved.'
+        : undefined,
+    guidance: t.guidanceMessage ?? undefined,
+    notes: t.guidanceMessage
+      ? [
+          {
+            title: t.topic,
+            description: t.guidanceMessage,
+            format: 'Guidance Note',
+            mentor: displayMentor,
+          },
+        ]
+      : undefined,
+    messages: [
+      {
+        author: 'student',
+        text: t.description,
+        at: t.createdAt,
+      },
+      ...(t.guidanceMessage
+        ? [
+            {
+              author: 'mentor',
+              text: t.guidanceMessage,
+              at: ended,
+            },
+          ]
+        : []),
+    ],
+    feedback: review
+      ? { rating: review.rating, comment: review.feedbackText }
+      : undefined,
+  }
 }
 
 export const MentorDashboardPage: React.FC = () => {
@@ -70,7 +115,7 @@ export const MentorDashboardPage: React.FC = () => {
   const [guidanceModalData, setGuidanceModalData] = useState<{ ticketId: string } | null>(null)
   const [guidanceMessage, setGuidanceMessage] = useState('')
   const [guidanceError, setGuidanceError] = useState('')
-  const [selectedHistorySession, setSelectedHistorySession] = useState<SessionDetailData | null>(null)
+  const [selectedHistoryTicket, setSelectedHistoryTicket] = useState<Ticket | null>(null)
   const showToast = useToastStore((state) => state.showToast)
 
   useEffect(() => {
@@ -98,9 +143,42 @@ export const MentorDashboardPage: React.FC = () => {
   }, [refetchPool])
 
   const user = useAppSelector((state) => state.auth.user)
-  const profile = mentorProfileResp?.data as DashboardMentorProfile | undefined
-  const isOnline = profile?.isOnline ?? profile?.is_online ?? false
+  const profile = mentorProfileResp?.data
+  const isOnline = profile?.isOnline ?? false
   const mentorName = user?.fullName || ''
+  const {
+    data: selectedHistorySession,
+    isFetching: isFetchingHistorySession,
+    isError: isHistorySessionError,
+    refetch: refetchHistorySession,
+  } = useGetSessionByTicketIdQuery(selectedHistoryTicket?.id ?? '', {
+    skip: !selectedHistoryTicket,
+  })
+  const {
+    data: selectedHistoryReview,
+    isFetching: isFetchingHistoryReview,
+    isError: isHistoryReviewError,
+    refetch: refetchHistoryReview,
+  } = useGetSessionReviewQuery(selectedHistorySession?.id ?? '', {
+    skip: !selectedHistorySession,
+  })
+  const selectedHistorySessionDetail = useMemo(
+    () =>
+      selectedHistoryTicket
+        ? mapHistoryTicketToSession(
+            selectedHistoryTicket,
+            mentorName,
+            selectedHistorySession,
+            selectedHistoryReview,
+          )
+        : null,
+    [
+      selectedHistoryTicket,
+      mentorName,
+      selectedHistorySession,
+      selectedHistoryReview,
+    ],
+  )
 
   // Filter tickets
   const activeTicketsRaw = useMemo(
@@ -115,8 +193,8 @@ export const MentorDashboardPage: React.FC = () => {
   // 1. Pending pool: sorted by oldest first
   const sortedPendingPool = useMemo(() => {
     return [...pendingPool].sort((a, b) => {
-      const timeA = new Date(a.createdAt || (a as { created_at?: string }).created_at || 0).getTime()
-      const timeB = new Date(b.createdAt || (b as { created_at?: string }).created_at || 0).getTime()
+      const timeA = new Date(a.createdAt || 0).getTime()
+      const timeB = new Date(b.createdAt || 0).getTime()
       return timeA - timeB
     })
   }, [pendingPool])
@@ -124,8 +202,8 @@ export const MentorDashboardPage: React.FC = () => {
   // 2. Active tickets: sorted by oldest first
   const sortedActiveTickets = useMemo(() => {
     return [...activeTicketsRaw].sort((a, b) => {
-      const timeA = new Date(a.createdAt || (a as { created_at?: string }).created_at || 0).getTime()
-      const timeB = new Date(b.createdAt || (b as { created_at?: string }).created_at || 0).getTime()
+      const timeA = new Date(a.createdAt || 0).getTime()
+      const timeB = new Date(b.createdAt || 0).getTime()
       return timeA - timeB
     })
   }, [activeTicketsRaw])
@@ -133,12 +211,8 @@ export const MentorDashboardPage: React.FC = () => {
   // 3. History: sorted by newest first
   const sortedHistoryTickets = useMemo(() => {
     return [...historyTicketsRaw].sort((a, b) => {
-      const timeA = new Date(
-        a.createdAt || (a as { created_at?: string }).created_at || (a as { updatedAt?: string }).updatedAt || 0
-      ).getTime()
-      const timeB = new Date(
-        b.createdAt || (b as { created_at?: string }).created_at || (b as { updatedAt?: string }).updatedAt || 0
-      ).getTime()
+      const timeA = new Date(a.createdAt || a.updatedAt || 0).getTime()
+      const timeB = new Date(b.createdAt || b.updatedAt || 0).getTime()
       return timeB - timeA
     })
   }, [historyTicketsRaw])
@@ -154,11 +228,11 @@ export const MentorDashboardPage: React.FC = () => {
   const toggleAvailability = async () => {
     try {
       if (!profile) return
-      const hours = profile.operatingHours ?? profile.operating_hours
+      const hours = profile.operatingHours
 
       await updateProfile({
         isOnline: !isOnline,
-        dailyAvailability: profile.dailyAvailableMinutes ?? profile.daily_available_minutes ?? 60,
+        dailyAvailability: profile.dailyAvailableMinutes,
         operatingHours: {
           startTime: hours?.start || '09:00',
           endTime: hours?.end || '17:00',
@@ -166,8 +240,8 @@ export const MentorDashboardPage: React.FC = () => {
         },
       }).unwrap()
       refetchProfile()
-    } catch (err) {
-      console.error(err)
+    } catch {
+      showToast('Failed to update availability. Please try again.', 'error')
     }
   }
 
@@ -229,60 +303,7 @@ export const MentorDashboardPage: React.FC = () => {
 
   // Active focus session ticket (if one exists)
   const activeFocusTicket = sortedActiveTickets.find((t) => t.status === 'ACTIVE')
-  const activeFocusId = activeFocusTicket
-    ? (() => {
-        const r = activeFocusTicket._id || (activeFocusTicket as { id?: string }).id
-        return typeof r === 'string' ? r : r ? String(r) : ''
-      })()
-    : ''
-
-  // Map history ticket to SessionDetailData
-  const mapTicketToSession = (t: Ticket): SessionDetailData => {
-    const ticketId = t._id || (t as { id?: string }).id || ''
-    const ended =
-      t.updatedAt ||
-      (t as { updated_at?: string }).updated_at ||
-      t.createdAt ||
-      (t as { created_at?: string }).created_at
-
-    return {
-      id: ticketId,
-      title: t.topic,
-      mentor: mentorName || 'You (Mentor)',
-      endedAt: ended,
-      outcome:
-        t.status === 'COMPLETED'
-          ? 'Mentorship session concluded and problem solved.'
-          : undefined,
-      guidance: t.guidance_message,
-      notes: t.guidance_message
-        ? [
-            {
-              title: t.topic,
-              description: t.guidance_message,
-              format: 'Guidance Note',
-              mentor: mentorName || 'You (Mentor)',
-            },
-          ]
-        : undefined,
-      messages: [
-        {
-          author: 'student',
-          text: t.description,
-          at: t.createdAt,
-        },
-        ...(t.guidance_message
-          ? [
-              {
-                author: 'mentor',
-                text: t.guidance_message,
-                at: ended,
-              },
-            ]
-          : []),
-      ],
-    }
-  }
+  const activeFocusId = activeFocusTicket?.id ?? ''
 
   const formatHistoryDate = (raw?: string | Date): string => {
     if (!raw) return '—'
@@ -331,7 +352,7 @@ export const MentorDashboardPage: React.FC = () => {
           <div className="body">
             <div className="stamp" aria-hidden="true">&lt;/&gt;</div>
             <div>
-              <small>Live room / {activeFocusTicket.requested_minutes || 15} min session</small>
+              <small>Live room / {activeFocusTicket.requestedMinutes || 15} min session</small>
               <h2>{activeFocusTicket.topic}</h2>
               <button
                 className="cta join-live"
@@ -406,13 +427,8 @@ export const MentorDashboardPage: React.FC = () => {
 
           <div className="dashboard-ticket-grid">
             {sortedActiveTickets.map((t) => {
-              const rawId = t._id || (t as { id?: string }).id
-              const ticketId =
-                typeof rawId === 'string' ? rawId : rawId ? String(rawId) : ''
-              const duration =
-                t.requested_minutes ||
-                (t as { requestedMinutes?: number }).requestedMinutes ||
-                15
+              const ticketId = t.id
+              const duration = t.requestedMinutes || 15
 
               return (
                 <div key={ticketId} className="mentor-ticket-grid-item">
@@ -430,9 +446,7 @@ export const MentorDashboardPage: React.FC = () => {
                     }
                     tags={t.tags}
                     requestedMinutes={duration}
-                    createdAt={
-                      t.createdAt || (t as { created_at?: string }).created_at
-                    }
+                    createdAt={t.createdAt}
                     actionLabel="Enter Room"
                     onActionClick={() => handleStartFocusSession(ticketId)}
                   />
@@ -485,18 +499,8 @@ export const MentorDashboardPage: React.FC = () => {
               </thead>
               <tbody>
                 {paginatedHistory.map((t) => {
-                  const rawId = t._id || (t as { id?: string }).id
-                  const ticketId =
-                    typeof rawId === 'string'
-                      ? rawId
-                      : rawId
-                      ? String(rawId)
-                      : ''
-                  const dateRaw =
-                    t.updatedAt ||
-                    (t as { updated_at?: string }).updated_at ||
-                    t.createdAt ||
-                    (t as { created_at?: string }).created_at
+                  const ticketId = t.id
+                  const dateRaw = t.updatedAt || t.createdAt
                   const dateIso = (() => {
                     if (!dateRaw) return new Date().toISOString()
                     const d = new Date(dateRaw)
@@ -513,7 +517,7 @@ export const MentorDashboardPage: React.FC = () => {
                           type="button"
                           aria-label={'View session details for ' + t.topic}
                           onClick={() =>
-                            setSelectedHistorySession(mapTicketToSession(t))
+                            setSelectedHistoryTicket(t)
                           }
                         >
                           <span
@@ -648,9 +652,25 @@ export const MentorDashboardPage: React.FC = () => {
 
       {/* ── Session Detail Modal (History details) ────────────────── */}
       <SessionDetailModal
-        isOpen={Boolean(selectedHistorySession)}
-        session={selectedHistorySession}
-        onClose={() => setSelectedHistorySession(null)}
+        isOpen={Boolean(selectedHistoryTicket)}
+        session={selectedHistorySessionDetail}
+        showFeedback={selectedHistoryTicket?.status === 'COMPLETED'}
+        isFeedbackLoading={
+          Boolean(selectedHistoryTicket) &&
+          (isFetchingHistorySession ||
+            (Boolean(selectedHistorySession) && isFetchingHistoryReview))
+        }
+        isSessionError={
+          Boolean(selectedHistoryTicket) && isHistorySessionError
+        }
+        isFeedbackError={
+          Boolean(selectedHistoryTicket) &&
+          Boolean(selectedHistorySession) &&
+          isHistoryReviewError
+        }
+        onRetrySession={() => void refetchHistorySession()}
+        onRetryFeedback={() => void refetchHistoryReview()}
+        onClose={() => setSelectedHistoryTicket(null)}
       />
     </main>
   )

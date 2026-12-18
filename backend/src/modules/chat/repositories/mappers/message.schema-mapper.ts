@@ -10,6 +10,7 @@ export class MessageSchemaMapper {
       messageText: doc.message_text,
       sentAt: doc.sent_at,
       readStatus: doc.read_status,
+      clientMessageId: doc.client_message_id ?? undefined,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     };

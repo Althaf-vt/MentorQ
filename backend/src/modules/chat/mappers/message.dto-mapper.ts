@@ -13,6 +13,9 @@ export class MessageDtoMapper {
       messageText: model.messageText,
       sentAt: model.sentAt ? model.sentAt.toISOString() : new Date().toISOString(),
       readStatus: model.readStatus,
+      ...(model.clientMessageId !== undefined
+        ? { clientMessageId: model.clientMessageId }
+        : {}),
       createdAt: model.createdAt ? model.createdAt.toISOString() : undefined,
       updatedAt: model.updatedAt ? model.updatedAt.toISOString() : undefined,
     };

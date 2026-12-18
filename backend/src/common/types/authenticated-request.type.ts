@@ -1,9 +1,14 @@
 import { Request } from 'express';
+import type { TokenActor, UserRoleType } from '../constants/roles.constants.js';
 
-export interface AuthenticatedUser {
+export interface ActorContext {
   id: string;
+  role: UserRoleType;
+}
+
+export interface AuthenticatedUser extends ActorContext {
   email: string;
-  role: string;
+  actor?: TokenActor;
   _id?: string;
 }
 

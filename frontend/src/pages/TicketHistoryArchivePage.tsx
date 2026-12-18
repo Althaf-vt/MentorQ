@@ -2,7 +2,9 @@ import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useGetStudentTicketsQuery } from '@/store/api/ticketApi'
-import type { Ticket } from '@/types/operational.types'
+import { useGetSessionByTicketIdQuery } from '@/store/api/sessionApi'
+import { useGetSessionReviewQuery } from '@/store/api/reviewApi'
+import type { Review, Session, Ticket } from '@/types/operational.types'
 import {
   Badge,
   Button,
@@ -35,12 +37,86 @@ const FILTER_OPTIONS: { key: FilterStatus; label: string }[] = [
 
 const ITEMS_PER_PAGE = 8
 
+const mapTicketToSession = (
+  t: Ticket,
+  session?: Session | null,
+  review?: Review | null,
+): SessionDetailData => {
+  const ticketId = t.id
+  const ended = session?.endedAt || t.updatedAt || t.createdAt
+  const mentorName = 'Mentor'
+
+  return {
+    id: session?.id ?? ticketId,
+    title: t.topic,
+    mentor: mentorName,
+    endedAt: ended,
+    outcome:
+      t.status === 'COMPLETED'
+        ? 'Session completed and solution verified with mentor.'
+        : undefined,
+    guidance: t.guidanceMessage ?? undefined,
+    notes: t.guidanceMessage
+      ? [
+          {
+            title: t.topic,
+            description: t.guidanceMessage,
+            format: 'Guidance Note',
+            mentor: mentorName,
+          },
+        ]
+      : undefined,
+    messages: [
+      {
+        author: 'student',
+        text: t.description,
+        at: t.createdAt,
+      },
+      ...(t.guidanceMessage
+        ? [
+            {
+              author: 'mentor',
+              text: t.guidanceMessage,
+              at: ended,
+            },
+          ]
+        : []),
+    ],
+    feedback: review
+      ? { rating: review.rating, comment: review.feedbackText }
+      : undefined,
+  }
+}
+
 export const TicketHistoryArchivePage: React.FC = () => {
   const { data: tickets = [], isLoading } = useGetStudentTicketsQuery()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<FilterStatus>('ALL')
   const [page, setPage] = useState(1)
-  const [selectedSession, setSelectedSession] = useState<SessionDetailData | null>(null)
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null)
+  const {
+    data: selectedSession,
+    isFetching: isFetchingSession,
+    isError: isSessionError,
+    refetch: refetchSession,
+  } = useGetSessionByTicketIdQuery(selectedTicket?.id ?? '', {
+    skip: !selectedTicket,
+  })
+  const {
+    data: selectedReview,
+    isFetching: isFetchingReview,
+    isError: isReviewError,
+    refetch: refetchReview,
+  } = useGetSessionReviewQuery(selectedSession?.id ?? '', {
+    skip: !selectedSession,
+  })
+  const selectedSessionDetail = useMemo(
+    () =>
+      selectedTicket
+        ? mapTicketToSession(selectedTicket, selectedSession, selectedReview)
+        : null,
+    [selectedTicket, selectedSession, selectedReview],
+  )
 
   // Per-filter counts for filter pills
   const filterCounts = useMemo(() => {
@@ -80,10 +156,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
   // Sort descending by date
   const sorted = useMemo(() => {
     const getTimestamp = (t: Ticket): number => {
-      const raw =
-        t.createdAt ||
-        (t as { created_at?: string }).created_at ||
-        (t as { updatedAt?: string }).updatedAt
+      const raw = t.createdAt || t.updatedAt
       return raw ? new Date(raw).getTime() : 0
     }
     return [...filtered].sort((a, b) => getTimestamp(b) - getTimestamp(a))
@@ -98,60 +171,6 @@ export const TicketHistoryArchivePage: React.FC = () => {
   )
   const startIdx = (currentPage - 1) * ITEMS_PER_PAGE + 1
   const endIdx = Math.min(currentPage * ITEMS_PER_PAGE, sorted.length)
-
-  // Map ticket to SessionDetailData for modal
-  const mapTicketToSession = (t: Ticket): SessionDetailData => {
-    const ticketId = t._id || (t as { id?: string }).id || ''
-    const ended =
-      t.updatedAt ||
-      (t as { updated_at?: string }).updated_at ||
-      t.createdAt ||
-      (t as { created_at?: string }).created_at
-    const mentorName =
-      typeof t.mentor_id === 'object' &&
-      t.mentor_id !== null &&
-      'fullName' in t.mentor_id
-        ? (t.mentor_id as { fullName?: string }).fullName
-        : 'Mentor'
-
-    return {
-      id: ticketId,
-      title: t.topic,
-      mentor: mentorName,
-      endedAt: ended,
-      outcome:
-        t.status === 'COMPLETED'
-          ? 'Session completed and solution verified with mentor.'
-          : undefined,
-      guidance: t.guidance_message,
-      notes: t.guidance_message
-        ? [
-            {
-              title: t.topic,
-              description: t.guidance_message,
-              format: 'Guidance Note',
-              mentor: mentorName,
-            },
-          ]
-        : undefined,
-      messages: [
-        {
-          author: 'student',
-          text: t.description,
-          at: t.createdAt,
-        },
-        ...(t.guidance_message
-          ? [
-              {
-                author: 'mentor',
-                text: t.guidance_message,
-                at: ended,
-              },
-            ]
-          : []),
-      ],
-    }
-  }
 
   const formatSessionDate = (raw?: string | Date): string => {
     if (!raw) return '—'
@@ -279,12 +298,8 @@ export const TicketHistoryArchivePage: React.FC = () => {
             </thead>
             <tbody>
               {paginated.map((t) => {
-                const ticketId = t._id || (t as { id?: string }).id || ''
-                const dateRaw =
-                  t.updatedAt ||
-                  (t as { updated_at?: string }).updated_at ||
-                  t.createdAt ||
-                  (t as { created_at?: string }).created_at
+                const ticketId = t.id
+                const dateRaw = t.updatedAt || t.createdAt
                 const dateIso = (() => {
                   if (!dateRaw) return new Date().toISOString()
                   const d = new Date(dateRaw)
@@ -298,7 +313,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
                         className="mqds-table-row-action"
                         type="button"
                         aria-label={'View session details for ' + t.topic}
-                        onClick={() => setSelectedSession(mapTicketToSession(t))}
+                        onClick={() => setSelectedTicket(t)}
                       >
                         <span
                           className="mqds-table-row-stamp"
@@ -372,9 +387,22 @@ export const TicketHistoryArchivePage: React.FC = () => {
 
       {/* ── Session Detail Modal ─────────────────────────────────── */}
       <SessionDetailModal
-        isOpen={Boolean(selectedSession)}
-        session={selectedSession}
-        onClose={() => setSelectedSession(null)}
+        isOpen={Boolean(selectedTicket)}
+        session={selectedSessionDetail}
+        showFeedback={selectedTicket?.status === 'COMPLETED'}
+        isFeedbackLoading={
+          Boolean(selectedTicket) &&
+          (isFetchingSession || (Boolean(selectedSession) && isFetchingReview))
+        }
+        isSessionError={Boolean(selectedTicket) && isSessionError}
+        isFeedbackError={
+          Boolean(selectedTicket) &&
+          Boolean(selectedSession) &&
+          isReviewError
+        }
+        onRetrySession={() => void refetchSession()}
+        onRetryFeedback={() => void refetchReview()}
+        onClose={() => setSelectedTicket(null)}
       />
     </main>
   )

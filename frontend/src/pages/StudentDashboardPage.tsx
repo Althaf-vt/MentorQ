@@ -127,7 +127,7 @@ export const StudentDashboardPage: React.FC = () => {
 
   const sortedTickets = useMemo(() => {
     const getTimestamp = (t: typeof tickets[0]): number => {
-      const raw = t.createdAt || (t as { created_at?: string }).created_at || (t as { updatedAt?: string }).updatedAt
+      const raw = t.createdAt || t.updatedAt
       return raw ? new Date(raw).getTime() : 0
     }
     return [...filteredTickets].sort((a, b) => getTimestamp(b) - getTimestamp(a))
@@ -155,9 +155,7 @@ export const StudentDashboardPage: React.FC = () => {
 
   // Active ACTIVE/APPROVED ticket for the live-ready banner
   const liveReadyTicket = tickets.find((t) => t.status === 'ACTIVE' || t.status === 'APPROVED')
-  const liveReadyId = liveReadyTicket
-    ? (() => { const r = liveReadyTicket._id || (liveReadyTicket as { id?: string }).id; return typeof r === 'string' ? r : r ? String(r) : '' })()
-    : ''
+  const liveReadyId = liveReadyTicket?.id ?? ''
 
   return (
     <main className="preview-main">
@@ -200,8 +198,8 @@ export const StudentDashboardPage: React.FC = () => {
             <div className="stamp" aria-hidden="true">&lt;/&gt;</div>
             <div>
               <small>
-                {liveReadyTicket.mentor_id ? 'Mentor assigned' : '1:1 Session'} /{' '}
-                {liveReadyTicket.requested_minutes || 15} min session
+                {liveReadyTicket.mentorId ? 'Mentor assigned' : '1:1 Session'} /{' '}
+                {liveReadyTicket.requestedMinutes || 15} min session
               </small>
               <h2>{liveReadyTicket.topic}</h2>
               <button
@@ -277,12 +275,11 @@ export const StudentDashboardPage: React.FC = () => {
         <>
           <div className="dashboard-ticket-grid student-request-grid">
             {paginatedTickets.map((t) => {
-              const rawId = t._id || (t as { id?: string }).id
-              const ticketId = typeof rawId === 'string' ? rawId : (rawId ? String(rawId) : '')
-              const duration = t.requested_minutes || (t as { requestedMinutes?: number }).requestedMinutes || 15
+              const ticketId = t.id
+              const duration = t.requestedMinutes || 15
               const queuedIdx = sortedTickets
                 .filter((item) => item.status === 'PENDING')
-                .findIndex((item) => (item._id || (item as { id?: string }).id) === ticketId)
+                .findIndex((item) => item.id === ticketId)
               const position = queuedIdx !== -1 ? queuedIdx + 1 : undefined
 
               return (
@@ -294,7 +291,7 @@ export const StudentDashboardPage: React.FC = () => {
                   status={t.status as 'PENDING' | 'APPROVED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'}
                   tags={t.tags}
                   requestedMinutes={duration}
-                  createdAt={t.createdAt || (t as { created_at?: string }).created_at}
+                  createdAt={t.createdAt}
                   queuePosition={position}
                   onActionClick={() => {
                     if (t.status === 'ACTIVE') {

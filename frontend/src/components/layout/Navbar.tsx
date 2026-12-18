@@ -5,6 +5,8 @@ import { useAppDispatch } from '@/store/hooks'
 import { logout } from '@/store/slices/authSlice'
 import { useRoleAuth } from '@/store/hooks/useRoleAuth'
 import { useThemeStore } from '@/store/themeStore'
+import { useLogoutMutation } from '@/store/api/authApi'
+import { useToastStore } from '@/store/toastStore'
 import {
   NavigationDock,
   type DockDestination,
@@ -43,6 +45,8 @@ export const Navbar: React.FC = () => {
   const location = useLocation()
   const theme = useThemeStore((state) => state.theme)
   const toggleTheme = useThemeStore((state) => state.toggleTheme)
+  const showToast = useToastStore((state) => state.showToast)
+  const [logoutRequest] = useLogoutMutation()
 
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -166,9 +170,16 @@ export const Navbar: React.FC = () => {
     return 'dashboard'
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setProfileOpen(false)
     setNotifOpen(false)
+    if (activeRole !== 'admin') {
+      try {
+        await logoutRequest().unwrap()
+      } catch {
+        showToast('Signed out locally, but the server session could not be revoked.', 'error')
+      }
+    }
     dispatch(logout(activeRole))
     navigate(activeRole === 'mentor' ? '/mentor/login' : '/login')
   }

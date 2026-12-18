@@ -16,6 +16,6 @@ export interface ISessionsRepository {
   findStaleSessions(cutoff: Date): Promise<SessionModel[]>;
   markEmpty(id: string): Promise<void>;
   clearEmpty(id: string): Promise<void>;
-  complete(id: string, input: CompleteSessionInput): Promise<SessionModel | null>;
-  count(query?: Record<string, unknown>): Promise<number>;
+  completeIfActive(id: string, input: CompleteSessionInput): Promise<SessionModel | null>;
+  countAll(): Promise<number>;
 }

@@ -12,6 +12,7 @@ import { useGetSessionMessagesQuery, useSendMessageMutation } from '@/store/api/
 import { useCreateReviewMutation } from '@/store/api/reviewApi'
 import { socketService } from '@/services/socket.service'
 import { useRoleAuth } from '@/store/hooks/useRoleAuth'
+import { useToastStore } from '@/store/toastStore'
 import { SessionChatDrawer } from '@/components/session/SessionChatDrawer'
 import { PostSessionReviewModal } from '@/components/session/PostSessionReviewModal'
 import mentorQLogo from '@/assets/mentorq-logo.svg?inline'
@@ -21,7 +22,13 @@ import {
   Modal,
   lightTheme,
 } from '@/design-system'
-import type { Message } from '@/types/operational.types'
+import type {
+  Message,
+  SessionEndedEvent,
+  WebRtcSignal,
+  WebRtcSignalEvent,
+  WebRtcSignalPayload,
+} from '@/types/operational.types'
 
 const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
@@ -30,10 +37,29 @@ const RTC_CONFIG: RTCConfiguration = {
   ],
 }
 
+const TIMER_TICK_MS = 1000
+const MS_PER_SECOND = 1000
+const SECONDS_PER_MINUTE = 60
+const MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND
+const DEFAULT_ALLOCATED_MINUTES = 15
+
+const isSameMessage = (a: Message, b: Message): boolean =>
+  a.id === b.id ||
+  (a.clientMessageId !== undefined && a.clientMessageId === b.clientMessageId)
+
+const upsertMessage = (messages: Message[], incoming: Message): Message[] => {
+  const existingIndex = messages.findIndex((m) => isSameMessage(m, incoming))
+  if (existingIndex === -1) return [...messages, incoming]
+  const next = [...messages]
+  next[existingIndex] = incoming
+  return next
+}
+
 export const SessionFocusModePage: React.FC = () => {
   const { ticketId } = useParams<{ ticketId: string }>()
   const navigate = useNavigate()
   const { user, activeRole } = useRoleAuth()
+  const showToast = useToastStore((state) => state.showToast)
 
   // Media state - Microphone is MUTED by default on session entry
   const [mic, setMic] = useState(false)
@@ -44,7 +70,7 @@ export const SessionFocusModePage: React.FC = () => {
   const [chatOpen, setChatOpen] = useState(true)
   const [showRating, setShowRating] = useState(false)
   const [studentRefused, setStudentRefused] = useState(false)
-  const [peerEndedInfo, setPeerEndedInfo] = useState<{ endedByRole?: string; endedByUserId?: string } | null>(null)
+  const [peerEndedInfo, setPeerEndedInfo] = useState<SessionEndedEvent | null>(null)
   const [localMessages, setLocalMessages] = useState<Message[]>([])
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [isConfirmingStopScreen, setIsConfirmingStopScreen] = useState(false)
@@ -70,51 +96,45 @@ export const SessionFocusModePage: React.FC = () => {
   const { data: mtrSess } = useGetActiveMentorSessionQuery()
 
   const activeSess = ticketSession || stdSess || mtrSess
-  const sId = activeSess?._id
+  const sId = activeSess?.id
+  const isPolite = activeRole === 'student'
 
   // Chat queries & mutations
-  const { data: serverMessages = [], refetch: refMsg } = useGetSessionMessagesQuery(sId || '', { skip: !sId })
+  const { data: serverMessages = [] } = useGetSessionMessagesQuery(sId || '', { skip: !sId })
   const [sendMsg] = useSendMessageMutation()
   const [endSess, { isLoading: isEnding }] = useEndSessionMutation()
   const [createReview, { isLoading: isReviewing }] = useCreateReviewMutation()
 
   // Live countdown timer state
-  const totalDurationMinutes = ticket?.requested_minutes || 15
-  const [timeLeft, setTimeLeft] = useState(totalDurationMinutes * 60)
+  const [now, setNow] = useState(() => Date.now())
 
   // Sync server messages into localMessages
   useEffect(() => {
-    if (serverMessages.length > 0) {
-      setLocalMessages((prev) => {
-        const merged = [...prev]
-        serverMessages.forEach((sm) => {
-          const idx = merged.findIndex((m) => m._id === sm._id)
-          if (idx !== -1) {
-            merged[idx] = sm
-          } else {
-            const tempIdx = merged.findIndex(
-              (m) => m._id.startsWith('temp_') && m.message_text === sm.message_text && m.sender_id === sm.sender_id
-            )
-            if (tempIdx !== -1) {
-              merged[tempIdx] = sm
-            } else {
-              merged.push(sm)
-            }
-          }
-        })
-        return merged
-      })
-    }
+    if (serverMessages.length === 0) return
+    setLocalMessages((prev) => serverMessages.reduce(upsertMessage, prev))
   }, [serverMessages])
 
-  // Timer countdown
+  // Wall-clock tick for the derived countdown timer
   useEffect(() => {
-    if (timeLeft <= 0 || peerEndedInfo) return
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1))
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [timeLeft, peerEndedInfo])
+    const id = window.setInterval(() => setNow(Date.now()), TIMER_TICK_MS)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const allocatedMinutes =
+    activeSess?.allocatedMinutes ?? ticket?.requestedMinutes ?? DEFAULT_ALLOCATED_MINUTES
+  const timeLeft = activeSess?.startedAt
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(activeSess.startedAt).getTime() + allocatedMinutes * MS_PER_MINUTE - now) /
+            MS_PER_SECOND,
+        ),
+      )
+    : allocatedMinutes * SECONDS_PER_MINUTE
+  const progress = Math.max(
+    0,
+    Math.min(1, timeLeft / (allocatedMinutes * SECONDS_PER_MINUTE)),
+  )
 
   // Cleanup on unmount
   useEffect(() => {
@@ -130,9 +150,32 @@ export const SessionFocusModePage: React.FC = () => {
 
   // WebRTC & Socket setup
   useEffect(() => {
+    if (!sId) return
     socketService.connect()
-    if (sId) {
-      socketService.emit('joinSession', sId)
+    socketService.emit('joinSession', sId)
+
+    const emitSignal = (signal: WebRtcSignal) => {
+      const payload: WebRtcSignalPayload = { sessionId: sId, data: signal }
+      socketService.emit('webrtc_signal', payload)
+    }
+
+    const flushQueuedCandidates = async (pc: RTCPeerConnection) => {
+      while (iceCandidatesQueueRef.current.length > 0) {
+        const candidate = iceCandidatesQueueRef.current.shift()
+        if (candidate) await pc.addIceCandidate(new RTCIceCandidate(candidate))
+      }
+    }
+
+    const negotiate = async (pc: RTCPeerConnection) => {
+      makingOfferRef.current = true
+      try {
+        await pc.setLocalDescription()
+        if (pc.localDescription) {
+          emitSignal({ type: 'offer', sdp: pc.localDescription.toJSON() })
+        }
+      } finally {
+        makingOfferRef.current = false
+      }
     }
 
     const initPeerConnection = () => {
@@ -165,28 +208,16 @@ export const SessionFocusModePage: React.FC = () => {
       }
 
       pc.onicecandidate = (event) => {
-        if (event.candidate && sId) {
-          socketService.emit('ice_candidate', {
-            sessionId: sId,
-            candidate: event.candidate,
-          })
+        if (event.candidate) {
+          emitSignal({ type: 'candidate', candidate: event.candidate.toJSON() })
         }
       }
 
       pc.onnegotiationneeded = async () => {
         try {
-          makingOfferRef.current = true
-          await pc.setLocalDescription()
-          if (sId && pc.localDescription) {
-            socketService.emit('webrtc_offer', {
-              sessionId: sId,
-              sdp: pc.localDescription,
-            })
-          }
+          await negotiate(pc)
         } catch (err) {
           console.error('Negotiation error:', err)
-        } finally {
-          makingOfferRef.current = false
         }
       }
     }
@@ -194,77 +225,63 @@ export const SessionFocusModePage: React.FC = () => {
     initPeerConnection()
 
     // Socket message handlers
-    const onReceiveMessage = (data: Message) => {
-      setLocalMessages((prev) => {
-        const exists = prev.some((m) => m._id === data._id)
-        if (exists) return prev
-        const tempIdx = prev.findIndex(
-          (m) => m._id.startsWith('temp_') && m.message_text === data.message_text && m.sender_id === data.sender_id
-        )
-        if (tempIdx !== -1) {
-          const copy = [...prev]
-          copy[tempIdx] = data
-          return copy
-        }
-        return [...prev, data]
-      })
+    const onReceiveMessage = (message: Message) => {
+      setLocalMessages((prev) => upsertMessage(prev, message))
     }
 
-    const onOffer = async (data: { sdp: RTCSessionDescriptionInit }) => {
+    const onSignal = async ({ senderId, data }: WebRtcSignalEvent) => {
+      if (!senderId || !data || senderId === user?.id) return
       const pc = peerConnectionRef.current
       if (!pc) return
-      try {
-        const offerCollision = makingOfferRef.current || pc.signalingState !== 'stable'
-        ignoreOfferRef.current = !user?.id && offerCollision
-        if (ignoreOfferRef.current) return
 
-        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp))
-        const answer = await pc.createAnswer()
-        await pc.setLocalDescription(answer)
-        if (sId) {
-          socketService.emit('webrtc_answer', {
-            sessionId: sId,
-            sdp: pc.localDescription,
-          })
-        }
-        while (iceCandidatesQueueRef.current.length > 0) {
-          const candidate = iceCandidatesQueueRef.current.shift()
-          if (candidate) await pc.addIceCandidate(new RTCIceCandidate(candidate))
+      try {
+        if (data.type === 'offer') {
+          const offerCollision =
+            makingOfferRef.current || pc.signalingState !== 'stable'
+          ignoreOfferRef.current = !isPolite && offerCollision
+          if (ignoreOfferRef.current) return
+
+          if (offerCollision && pc.signalingState === 'have-local-offer') {
+            await pc.setLocalDescription({ type: 'rollback' })
+          }
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp))
+          const answer = await pc.createAnswer()
+          await pc.setLocalDescription(answer)
+          if (pc.localDescription) {
+            emitSignal({ type: 'answer', sdp: pc.localDescription.toJSON() })
+          }
+          await flushQueuedCandidates(pc)
+        } else if (data.type === 'answer') {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp))
+          await flushQueuedCandidates(pc)
+        } else if (data.type === 'candidate') {
+          if (pc.remoteDescription) {
+            await pc.addIceCandidate(new RTCIceCandidate(data.candidate))
+          } else {
+            iceCandidatesQueueRef.current.push(data.candidate)
+          }
         }
       } catch (err) {
-        console.error('Error handling offer:', err)
+        console.error('WebRTC signal error:', err)
       }
     }
 
-    const onAnswer = async (data: { sdp: RTCSessionDescriptionInit }) => {
+    const onPeerRejoined = async () => {
       const pc = peerConnectionRef.current
       if (!pc) return
       try {
-        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp))
-        while (iceCandidatesQueueRef.current.length > 0) {
-          const candidate = iceCandidatesQueueRef.current.shift()
-          if (candidate) await pc.addIceCandidate(new RTCIceCandidate(candidate))
+        if (pc.signalingState === 'have-local-offer' && pc.localDescription) {
+          emitSignal({ type: 'offer', sdp: pc.localDescription.toJSON() })
+        } else if (pc.signalingState === 'stable') {
+          await negotiate(pc)
         }
       } catch (err) {
-        console.error('Error handling answer:', err)
+        console.error('Renegotiation error:', err)
       }
     }
 
-    const onCandidate = async (data: { candidate: RTCIceCandidateInit }) => {
-      const pc = peerConnectionRef.current
-      if (!pc) return
-      try {
-        if (pc.remoteDescription && pc.remoteDescription.type) {
-          await pc.addIceCandidate(new RTCIceCandidate(data.candidate))
-        } else {
-          iceCandidatesQueueRef.current.push(data.candidate)
-        }
-      } catch (err) {
-        console.error('Error adding ICE candidate:', err)
-      }
-    }
-
-    const onPeerEnded = (data: { endedByRole?: string; endedByUserId?: string }) => {
+    const onPeerEnded = (data: SessionEndedEvent) => {
+      if (data.endedByUserId && data.endedByUserId === user?.id) return
       setPeerEndedInfo(data)
       setShowRating(true)
     }
@@ -273,22 +290,21 @@ export const SessionFocusModePage: React.FC = () => {
       setStudentRefused(true)
     }
 
-    socketService.on('receive_session_message', onReceiveMessage)
-    socketService.on('webrtc_offer', onOffer)
-    socketService.on('webrtc_answer', onAnswer)
-    socketService.on('ice_candidate', onCandidate)
+    socketService.on('receiveMessage', onReceiveMessage)
+    socketService.on('webrtc_signal', onSignal)
+    socketService.on('peer_rejoined', onPeerRejoined)
     socketService.on('session_ended_by_peer', onPeerEnded)
     socketService.on('student_refused_session', onStudentRefused)
 
     return () => {
-      socketService.off('receive_session_message', onReceiveMessage)
-      socketService.off('webrtc_offer', onOffer)
-      socketService.off('webrtc_answer', onAnswer)
-      socketService.off('ice_candidate', onCandidate)
+      socketService.off('receiveMessage', onReceiveMessage)
+      socketService.off('webrtc_signal', onSignal)
+      socketService.off('peer_rejoined', onPeerRejoined)
       socketService.off('session_ended_by_peer', onPeerEnded)
       socketService.off('student_refused_session', onStudentRefused)
+      socketService.emit('leaveSession', sId)
     }
-  }, [sId, user?.id])
+  }, [sId, user?.id, isPolite])
 
   // Mic toggling
   const handleToggleMic = async () => {
@@ -360,25 +376,37 @@ export const SessionFocusModePage: React.FC = () => {
 
   // Send message
   const handleSendMessage = async (text: string) => {
-    if (!sId || !text.trim()) return
-    const now = new Date().toISOString()
+    const trimmedText = text.trim()
+    if (!sId || !user?.id || !trimmedText) return
+
+    const clientMessageId = crypto.randomUUID()
+    const sentAt = new Date().toISOString()
     const tempMessage: Message = {
-      _id: `temp_${Date.now()}`,
-      session_id: sId,
-      sender_id: user?.id || '',
-      message_text: text.trim(),
-      sent_at: now,
-      read_status: false,
-      createdAt: now,
-      updatedAt: now,
+      id: `temp_${clientMessageId}`,
+      sessionId: sId,
+      senderId: user.id,
+      messageText: trimmedText,
+      sentAt,
+      readStatus: false,
+      clientMessageId,
+      createdAt: sentAt,
+      updatedAt: sentAt,
     }
     setLocalMessages((prev) => [...prev, tempMessage])
 
     try {
-      await sendMsg({ sessionId: sId, message_text: text.trim() }).unwrap()
-      refMsg()
+      const savedMessage = await sendMsg({
+        sessionId: sId,
+        message_text: trimmedText,
+        clientMessageId,
+      }).unwrap()
+      setLocalMessages((prev) => upsertMessage(prev, savedMessage))
     } catch (err) {
       console.error('Failed to send message:', err)
+      setLocalMessages((prev) =>
+        prev.filter((m) => m.clientMessageId !== clientMessageId),
+      )
+      showToast('Failed to send message. Please try again.', 'error')
     }
   }
 
@@ -388,17 +416,10 @@ export const SessionFocusModePage: React.FC = () => {
     if (!sId) return
     try {
       await endSess({ id: sId }).unwrap()
-      if (sId) {
-        socketService.emit('session_ended', {
-          sessionId: sId,
-          endedByRole: activeRole?.toUpperCase() || 'USER',
-          endedByUserId: user?.id,
-        })
-      }
       setShowRating(true)
     } catch (err) {
       console.error('Failed to end session:', err)
-      setShowRating(true)
+      showToast('Failed to end session. Please try again.', 'error')
     }
   }
 
@@ -413,6 +434,8 @@ export const SessionFocusModePage: React.FC = () => {
         }).unwrap()
       } catch (err) {
         console.error('Review submit error:', err)
+        showToast('Failed to submit review. Please try again.', 'error')
+        return
       }
     }
     setShowRating(false)
@@ -429,22 +452,19 @@ export const SessionFocusModePage: React.FC = () => {
   }
 
   const formatTimer = (s: number) =>
-    `${Math.floor(s / 60)
+    `${Math.floor(s / SECONDS_PER_MINUTE)
       .toString()
-      .padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
+      .padStart(2, '0')}:${(s % SECONDS_PER_MINUTE).toString().padStart(2, '0')}`
 
   const hasLocalScreen = Boolean(screen && localScreenStream)
   const hasRemoteScreen = Boolean(remoteScreen && remoteScreenStream)
   const isDualScreen = hasLocalScreen && hasRemoteScreen
-  const progress = Math.max(0, Math.min(1, timeLeft / (totalDurationMinutes * 60)))
-  const isEnded = timeLeft === 0 || Boolean(peerEndedInfo)
+  const isEnded =
+    timeLeft === 0 ||
+    Boolean(peerEndedInfo) ||
+    (activeSess ? activeSess.sessionStatus !== 'ACTIVE' : false)
 
-  const mentorNameDisplay =
-    ticket?.mentor_id &&
-    typeof ticket.mentor_id === 'object' &&
-    'fullName' in ticket.mentor_id
-      ? (ticket.mentor_id as { fullName?: string }).fullName
-      : 'Mentor'
+  const mentorNameDisplay = 'Mentor'
 
   return (
     <main className="preview-main live-room" aria-labelledby="live-title">
@@ -672,7 +692,7 @@ export const SessionFocusModePage: React.FC = () => {
             messages={localMessages}
             currentUserId={user?.id}
             mentorName={mentorNameDisplay}
-            studentName={ticket?.student_id && typeof ticket.student_id === 'object' && 'fullName' in ticket.student_id ? (ticket.student_id as { fullName?: string }).fullName : 'Student'}
+            studentName="Student"
             onClose={() => setChatOpen(false)}
             onSendMessage={handleSendMessage}
             isMentor={activeRole === 'mentor'}

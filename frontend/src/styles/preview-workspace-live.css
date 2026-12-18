@@ -143,25 +143,6 @@ dialog.mqds-modal.mentor-workspace { width: min(820px, 94vw); }
 .triage-actions .mqds-button[data-variant="primary"]:hover { background-color: #4c337d; }
 .triage-actions .triage-decline { margin-inline-start: auto; }
 
-.request-discussion {
-  --mqds-text: #f4f7f2;
-  --mqds-muted: #cbc6df;
-  --mqds-border: #89839b;
-  --mqds-field: #302c4c;
-  --mqds-field-border: #827aa6;
-  --mqds-focus: #c5baff;
-  --mqds-error: #ffb4bd;
-  --mqds-hover: #3b355a;
-  margin-top: 14px;
-  border-radius: 9px;
-  background: var(--mqds-navy);
-  color: #f4f7f2;
-}
-.request-discussion h3 { margin: 0; padding: 12px 12px 0; font-size: 1rem; }
-.request-discussion .live-thread { max-height: 200px; padding: 10px 12px; }
-.discussion-form { display: grid; gap: 7px; padding: 0 12px 12px; }
-.discussion-form .mqds-button { justify-self: start; }
-
 @media (max-width: 620px) { .triage-layout { grid-template-columns: 1fr; } }
 @media (max-width: 390px) { .triage-actions .triage-decline { margin-inline-start: 0; } }
 @media (prefers-reduced-motion: reduce) { .triage-inbox button { transition: none; } }

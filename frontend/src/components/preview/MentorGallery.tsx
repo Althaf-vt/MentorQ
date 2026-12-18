@@ -22,6 +22,8 @@ export interface MentorGalleryProps {
   favoritePending?: boolean;
   onToggleFavorite?: (mentor: GalleryMentor) => void;
   onRequestSession?: (mentor: GalleryMentor) => void;
+  activeId?: string;
+  onActiveChange?: (mentorId: string) => void;
   actionLabel?: string;
 }
 
@@ -33,9 +35,12 @@ export function MentorGallery({
   favoritePending = false,
   onToggleFavorite,
   onRequestSession,
+  activeId,
+  onActiveChange,
   actionLabel = 'Request a session',
 }: MentorGalleryProps) {
-  const [activeId, setActiveId] = useState<string>();
+  const [internalActiveId, setInternalActiveId] = useState<string>();
+  const isActiveControlled = activeId !== undefined;
   const stageRef = useRef<HTMLDivElement>(null);
   const revealRef = useRef<Animation | null>(null);
 
@@ -52,7 +57,8 @@ export function MentorGallery({
     }));
   }, [mentors]);
 
-  const safeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
+  const selectedId = isActiveControlled ? activeId : internalActiveId;
+  const safeIndex = Math.max(0, items.findIndex((item) => item.id === selectedId));
   const current = items[safeIndex];
   const isDirectory = variant === 'directory';
 
@@ -64,7 +70,11 @@ export function MentorGallery({
     favorites.includes(current.id) || favorites.includes(current.name);
 
   const selectMentor = (index: number, thumbnail: HTMLButtonElement) => {
-    setActiveId(items[index].id);
+    const nextId = items[index].id;
+    if (!isActiveControlled) {
+      setInternalActiveId(nextId);
+    }
+    onActiveChange?.(nextId);
     if (index === safeIndex) return;
     revealRef.current?.cancel();
 

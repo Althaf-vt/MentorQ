@@ -1,4 +1,4 @@
-import { TicketStatusHistoryItem } from '../types/ticket.type.js';
+import { TicketStatusHistoryDto } from '../types/ticket.type.js';
 
 export interface TicketResponseDto {
   id: string;
@@ -12,7 +12,7 @@ export interface TicketResponseDto {
   actualTimeSpentMinutes: number;
   tags: string[];
   guidanceMessage: string | null;
-  statusHistory: TicketStatusHistoryItem[];
+  statusHistory: TicketStatusHistoryDto[];
   createdAt?: Date;
   updatedAt?: Date;
 }

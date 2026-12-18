@@ -7,6 +7,7 @@ import { SESSIONS_REPOSITORY } from './repositories/sessions.repository.interfac
 import { SessionsService } from './services/sessions.service.js';
 import { SessionsController } from './controllers/sessions.controller.js';
 import { SessionsGateway } from './gateways/sessions.gateway.js';
+import { WsJwtGuard } from './gateways/guards/ws-jwt.guard.js';
 import { TicketEventsListener } from './events/ticket-events.listener.js';
 import { ChatEventsListener } from './events/chat-events.listener.js';
 import { SessionEventsListener } from './events/session-events.listener.js';
@@ -30,6 +31,7 @@ import { UsersModule } from '../users/users.module.js';
     },
     SessionsService,
     SessionsGateway,
+    WsJwtGuard,
     TicketEventsListener,
     ChatEventsListener,
     SessionEventsListener,

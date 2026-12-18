@@ -69,15 +69,19 @@ class SocketService {
     }
   }
 
-  public on(event: string, callback: (...args: any[]) => void): void {
+  public on<T = unknown>(event: string, callback: (data: T) => void): void {
     if (this.socket) {
       this.socket.on(event, callback)
     }
   }
 
-  public off(event: string, callback?: (...args: any[]) => void): void {
+  public off<T = unknown>(event: string, callback?: (data: T) => void): void {
     if (this.socket) {
-      this.socket.off(event, callback)
+      if (callback) {
+        this.socket.off(event, callback)
+      } else {
+        this.socket.off(event)
+      }
     }
   }
 }

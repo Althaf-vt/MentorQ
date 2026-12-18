@@ -1,3 +1,7 @@
+import type { OtpPurpose } from '../constants/auth.constants.js';
+
+export type { OtpPurpose };
+
 export interface OtpModel {
   _id: string;
   id: string;
@@ -8,6 +12,7 @@ export interface OtpModel {
   expires_at: Date;
   isVerified: boolean;
   is_verified: boolean;
+  purpose: OtpPurpose;
   createdAt?: Date;
   updatedAt?: Date;
 }

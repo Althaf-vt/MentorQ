@@ -74,7 +74,7 @@ function RequestDetails({ ticket, ticketId, pos, onClose }: {
   const [updateStatus, { isLoading: isCancelling, isError: cancellationFailed, reset: resetCancellation }] = useUpdateTicketStatusMutation()
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
 
-  const currentTicketId = ticket._id || (ticket as { id?: string }).id || ticketId
+  const currentTicketId = ticket.id || ticketId
 
   const waitMinutes = pos * 10
 
@@ -141,7 +141,7 @@ function RequestDetails({ ticket, ticketId, pos, onClose }: {
           <div className="lean-ticket-stamp" aria-hidden="true">{'</>'}</div>
           <div className="lean-ticket-details">
             <div className="lean-ticket-meta">
-              <span>{ticket.requested_minutes || 15} min session</span>
+              <span>{ticket.requestedMinutes || 15} min session</span>
             </div>
             <h3 className="lean-ticket-topic" title={ticket.topic}>{ticket.topic}</h3>
           </div>
@@ -176,7 +176,7 @@ function RequestDetails({ ticket, ticketId, pos, onClose }: {
                 letterSpacing: '0.05em',
               }}
             >
-              {ticket.requested_minutes || 15} min session
+              {ticket.requestedMinutes || 15} min session
             </p>
             <h3
               style={{
@@ -252,7 +252,7 @@ function RequestDetails({ ticket, ticketId, pos, onClose }: {
           )}
 
           {/* COMPLETED: mentor guidance callout */}
-          {isCompleted && ticket.guidance_message && (
+          {isCompleted && ticket.guidanceMessage && (
             <div
               style={{
                 padding: '14px 16px',
@@ -282,7 +282,7 @@ function RequestDetails({ ticket, ticketId, pos, onClose }: {
                   whiteSpace: 'pre-wrap',
                 }}
               >
-                {ticket.guidance_message}
+                {ticket.guidanceMessage}
               </p>
             </div>
           )}

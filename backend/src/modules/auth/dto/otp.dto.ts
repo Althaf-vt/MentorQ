@@ -1,17 +1,33 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
+import {
+  AUTH_CONFIG,
+  AUTH_VALIDATION_MESSAGES,
+} from '../constants/auth.constants.js';
 
 export class SendOtpDto {
-  @IsEmail({}, { message: 'A valid email address is required.' })
+  @IsEmail({}, { message: AUTH_VALIDATION_MESSAGES.VALID_EMAIL_REQUIRED })
   email: string;
 }
 
 export class VerifyOtpDto {
-  @IsEmail({}, { message: 'A valid email address is required.' })
+  @IsEmail({}, { message: AUTH_VALIDATION_MESSAGES.VALID_EMAIL_REQUIRED })
   email: string;
 
   @IsString()
-  @IsNotEmpty({ message: 'OTP is required.' })
-  @Length(6, 6, { message: 'OTP must be 6 digits.' })
+  @IsNotEmpty({ message: AUTH_VALIDATION_MESSAGES.OTP_REQUIRED })
+  @Length(AUTH_CONFIG.OTP_LENGTH, AUTH_CONFIG.OTP_LENGTH, {
+    message: AUTH_VALIDATION_MESSAGES.OTP_LENGTH,
+  })
+  @Matches(AUTH_CONFIG.OTP_PATTERN, {
+    message: AUTH_VALIDATION_MESSAGES.OTP_PATTERN,
+  })
   otp: string;
 
   @IsOptional()

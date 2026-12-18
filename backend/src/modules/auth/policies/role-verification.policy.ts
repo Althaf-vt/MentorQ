@@ -1,5 +1,5 @@
 import { AppException, ErrorCode } from '../../../common/exceptions/app.exception.js';
-import { USER_ROLES } from '../../users/constants/users.constants.js';
+import { USER_ROLES } from '../../../common/constants/roles.constants.js';
 import { AUTH_ERROR_MESSAGES } from '../constants/auth.constants.js';
 
 export class RoleVerificationPolicy {

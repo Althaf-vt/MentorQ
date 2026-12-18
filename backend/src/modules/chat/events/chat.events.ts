@@ -1,9 +1,9 @@
-import type { MessageModel } from '../types/message.type.js';
+import type { MessageResponseDto } from '../dto/message-response.dto.js';
 
 export class ChatMessageSentEvent {
   constructor(
     public readonly sessionId: string,
-    public readonly message: MessageModel,
+    public readonly message: MessageResponseDto,
   ) {}
 }
 

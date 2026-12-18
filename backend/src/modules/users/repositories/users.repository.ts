@@ -9,6 +9,7 @@ import {
   UpdateUserProfileInput,
 } from '../types/user.type.js';
 import { UserSchemaMapper } from './mappers/user.schema-mapper.js';
+import type { UserStatusType } from '../../../common/constants/user-status.constants.js';
 
 @Injectable()
 export class UsersRepository implements IUsersRepository {
@@ -23,6 +24,9 @@ export class UsersRepository implements IUsersRepository {
   }
 
   async findById(id: string): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
     const doc = await this.userModel.findById(id).exec();
     return doc ? UserSchemaMapper.toDomain(doc) : null;
   }
@@ -33,6 +37,9 @@ export class UsersRepository implements IUsersRepository {
   }
 
   async findByIdPopulated(id: string, populateField: string): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
     const doc = await this.userModel.findById(id).populate(populateField).exec();
     return doc ? UserSchemaMapper.toDomain(doc) : null;
   }
@@ -76,11 +83,31 @@ export class UsersRepository implements IUsersRepository {
     return updated ? UserSchemaMapper.toDomain(updated) : null;
   }
 
-  async updateStatus(id: string, status: string): Promise<UserModel | null> {
+  async updateStatus(id: string, status: UserStatusType): Promise<UserModel | null> {
     const updated = await this.userModel
       .findByIdAndUpdate(
         id,
         { $set: { status } },
+        { returnDocument: 'after' },
+      )
+      .exec();
+    return updated ? UserSchemaMapper.toDomain(updated) : null;
+  }
+
+  async updatePasswordAndInvalidateSessions(
+    id: string,
+    passwordHash: string,
+  ): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
+    const updated = await this.userModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: { password_hash: passwordHash },
+          $inc: { token_version: 1 },
+        },
         { returnDocument: 'after' },
       )
       .exec();
@@ -94,6 +121,9 @@ export class UsersRepository implements IUsersRepository {
   }
 
   async addFavoriteMentor(userId: string, mentorId: string): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(mentorId)) {
+      return null;
+    }
     const objectId = new Types.ObjectId(mentorId);
     const updated = await this.userModel
       .findByIdAndUpdate(
@@ -106,6 +136,9 @@ export class UsersRepository implements IUsersRepository {
   }
 
   async removeFavoriteMentor(userId: string, mentorId: string): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(mentorId)) {
+      return null;
+    }
     const objectId = new Types.ObjectId(mentorId);
     const updated = await this.userModel
       .findByIdAndUpdate(

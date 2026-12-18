@@ -1,5 +1,6 @@
 import { OtpDocument } from '../../schemas/otp.schema.js';
 import { OtpModel } from '../../types/otp.type.js';
+import { OTP_PURPOSES } from '../../constants/auth.constants.js';
 
 export class OtpSchemaMapper {
   static toDomain(doc: OtpDocument | null | undefined): OtpModel | null {
@@ -17,6 +18,7 @@ export class OtpSchemaMapper {
       expires_at: raw.expires_at,
       isVerified: Boolean(raw.is_verified),
       is_verified: Boolean(raw.is_verified),
+      purpose: raw.purpose ?? OTP_PURPOSES.EMAIL_VERIFY,
       createdAt: raw.created_at,
       updatedAt: raw.updated_at,
     };

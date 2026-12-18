@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '@/store/api/adminApi'
-import { CheckCircle2 } from 'lucide-react'
+import { getApiErrorMessage } from '@/utils/apiError'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import {
   Button,
   Card,
@@ -12,19 +13,46 @@ import {
   Textarea,
 } from '@/design-system'
 
+const PLATFORM_NAME_MIN_LENGTH = 2
+const PLATFORM_NAME_MAX_LENGTH = 50
+const PLATFORM_DESCRIPTION_MAX_LENGTH = 200
+const LOGO_URL_MAX_LENGTH = 2048
+const LOGO_URL_PATTERN = /^(?:\/(?!\/)\S+|https?:\/\/\S+)$/
+
 const settingsSchema = z.object({
   allowStudentRegistration: z.boolean(),
   allowMentorRegistration: z.boolean(),
-  platformName: z.string().min(2, 'Platform name must be at least 2 characters').max(50),
-  platformDescription: z.string().max(200, 'Description is too long'),
-  logoUrl: z.string().url('Must be a valid URL'),
+  platformName: z
+    .string()
+    .min(
+      PLATFORM_NAME_MIN_LENGTH,
+      `Platform name must be at least ${PLATFORM_NAME_MIN_LENGTH} characters`,
+    )
+    .max(
+      PLATFORM_NAME_MAX_LENGTH,
+      `Platform name must be at most ${PLATFORM_NAME_MAX_LENGTH} characters`,
+    ),
+  platformDescription: z
+    .string()
+    .max(PLATFORM_DESCRIPTION_MAX_LENGTH, 'Description is too long'),
+  logoUrl: z
+    .string()
+    .min(1, 'Logo URL is required')
+    .max(LOGO_URL_MAX_LENGTH, 'Logo URL is too long')
+    .regex(
+      LOGO_URL_PATTERN,
+      'Must be a relative path starting with / or an http(s) URL',
+    ),
 })
 
 type SettingsFormData = z.infer<typeof settingsSchema>
 
 export const AdminSettingsPage: React.FC = () => {
   const { data: settings, isLoading: isFetching } = useGetSettingsQuery()
-  const [updateSettings, { isLoading: isUpdating, isSuccess, reset }] = useUpdateSettingsMutation()
+  const [
+    updateSettings,
+    { isLoading: isUpdating, isSuccess, isError, error, reset },
+  ] = useUpdateSettingsMutation()
 
   const {
     register,
@@ -60,11 +88,7 @@ export const AdminSettingsPage: React.FC = () => {
   }, [isSuccess, reset])
 
   const onSubmit = async (data: SettingsFormData) => {
-    try {
-      await updateSettings(data).unwrap()
-    } catch (error) {
-      console.error('Failed to update settings:', error)
-    }
+    await updateSettings(data).unwrap().catch(() => undefined)
   }
 
   if (isFetching) {
@@ -105,6 +129,18 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
       )}
 
+      {isError && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-[var(--mqds-hover)] border border-[var(--mqds-border-subtle)] text-[var(--mqds-error)] flex items-center gap-3 text-xs font-semibold shadow-xs"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <span>
+            {getApiErrorMessage(error, 'Unable to save platform settings.')}
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* General Info Card */}
         <Card
@@ -136,7 +172,8 @@ export const AdminSettingsPage: React.FC = () => {
 
             <Input
               label="Logo URL"
-              type="url"
+              type="text"
+              placeholder="/logo.png or https://example.com/logo.svg"
               {...register('logoUrl')}
               error={errors.logoUrl?.message}
             />

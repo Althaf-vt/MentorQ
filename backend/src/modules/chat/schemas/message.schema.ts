@@ -19,6 +19,9 @@ export class Message {
 
   @Prop({ default: false })
   read_status: boolean;
+
+  @Prop({ type: String, default: null })
+  client_message_id?: string | null;
 }
 
 export const MessageSchema = SchemaFactory.createForClass(Message);

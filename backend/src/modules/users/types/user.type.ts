@@ -1,4 +1,5 @@
 import { MentorProfileModel } from '../../mentor-profiles/types/mentor-profile.type.js';
+import type { UserStatusType } from '../../../common/constants/user-status.constants.js';
 
 export interface SocialLinks {
   linkedin?: string;
@@ -10,7 +11,7 @@ export interface CreateUserInput {
   password_hash: string;
   full_name: string;
   role?: string;
-  status?: string;
+  status?: UserStatusType;
   is_verified?: boolean;
   avatar_url?: string;
 }
@@ -27,13 +28,14 @@ export interface UserModel {
   email: string;
   passwordHash: string;
   role: string;
-  status: string;
+  status: UserStatusType;
   isVerified: boolean;
   avatarUrl?: string;
   bio?: string;
   socialLinks?: SocialLinks;
   isOnline: boolean;
   favoriteMentors: (string | UserModel)[];
+  tokenVersion?: number;
   createdAt?: Date;
   updatedAt?: Date;
 
@@ -49,8 +51,11 @@ export interface UserModel {
 export interface UserSummaryDto {
   id: string;
   fullName: string;
-  avatarUrl?: string;
+  email: string;
   role: string;
+  status: UserStatusType;
+  isVerified: boolean;
+  createdAt?: Date;
   isOnline: boolean;
 }
 
@@ -59,7 +64,7 @@ export interface UserResponseDto {
   fullName: string;
   email: string;
   role: string;
-  status: string;
+  status: UserStatusType;
   isVerified: boolean;
   avatarUrl?: string;
   bio?: string;
@@ -72,7 +77,7 @@ export interface UserStatusResponseDto {
   fullName: string;
   email: string;
   role: string;
-  status: string;
+  status: UserStatusType;
 }
 
 export interface PaginatedUsersResponseDto {
@@ -100,7 +105,7 @@ export interface MentorDirectoryEntryDto {
   fullName: string;
   email: string;
   role: string;
-  status: string;
+  status: UserStatusType;
   isVerified: boolean;
   avatarUrl?: string;
   socialLinks?: SocialLinks;

@@ -10,12 +10,13 @@ export const chatApi = baseApi.injectEndpoints({
 
     sendMessage: builder.mutation<
       Message,
-      { sessionId: string; message_text: string }
+      { sessionId: string; message_text: string; clientMessageId?: string }
     >({
-      query: ({ sessionId, message_text }) => ({
+      // Request body mirrors backend SendMessageDto (message_text + clientMessageId).
+      query: ({ sessionId, message_text, clientMessageId }) => ({
         url: `/chat/session/${sessionId}`,
         method: 'POST',
-        body: { message_text },
+        body: { message_text, clientMessageId },
       }),
       invalidatesTags: ['Ticket'],
     }),
