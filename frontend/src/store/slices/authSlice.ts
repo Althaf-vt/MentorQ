@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { AuthState, User } from '@/types/auth.types'
 import {
   getToken,
+  setToken,
   getUser,
   saveSession,
   clearSession,
@@ -75,6 +76,26 @@ export const authSlice = createSlice({
       state.isAuthenticated = true
     },
 
+    tokenRefreshed: (
+      state,
+      action: PayloadAction<{ role: ActiveRole; token: string }>,
+    ) => {
+      const { role, token } = action.payload
+      setToken(token, role)
+
+      if (role === 'mentor') {
+        state.mentorToken = token
+      } else if (role === 'admin') {
+        state.adminToken = token
+      } else {
+        state.studentToken = token
+      }
+
+      if (state.user && roleFromUser(state.user) === role) {
+        state.token = token
+      }
+    },
+
     updateUser: (state, action: PayloadAction<Partial<User>>) => {
       if (state.user) {
         const updated = { ...state.user, ...action.payload }
@@ -134,5 +155,5 @@ export const authSlice = createSlice({
   },
 })
 
-export const { setCredentials, updateUser, logout } = authSlice.actions
+export const { setCredentials, tokenRefreshed, updateUser, logout } = authSlice.actions
 export default authSlice.reducer
