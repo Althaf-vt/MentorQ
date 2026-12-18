@@ -7,7 +7,7 @@ import {
   darkTheme,
   lightTheme,
 } from '@/design-system';
-import type { AuthModalMode } from '@/components/auth/AuthModal';
+import type { AuthModalMode } from '@/types/auth.types';
 import type { ThemeMode } from '@/store/themeStore';
 import mentorQLogo from '../../assets/mentorq-logo.svg?inline';
 

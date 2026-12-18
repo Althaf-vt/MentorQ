@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/design-system';
-import {
-  AuthModal,
-  type AuthModalMode,
-  type AuthModalOtpPayload,
-} from '@/components/auth/AuthModal';
+import { AuthModal } from '@/components/auth/AuthModal';
 import { OtpVerificationModal } from '@/components/auth/OtpVerificationModal';
 import { MentorOrbit } from '@/components/preview/MentorOrbit';
 import {
@@ -13,11 +9,44 @@ import {
   type GalleryMentor,
 } from '@/components/preview/MentorGallery';
 import { LandingSections } from '@/components/landing/LandingSections';
+import {
+  useForgotPasswordMutation,
+  useLoginMutation,
+  useRegisterMutation,
+  useResetPasswordMutation,
+  useSendOtpMutation,
+  useVerifyOtpMutation,
+  useVerifyResetOtpMutation,
+} from '@/store/api/authApi';
 import { useAppDispatch } from '@/store/hooks';
 import { setCredentials } from '@/store/slices/authSlice';
 import { useThemeStore } from '@/store/themeStore';
 import { useToastStore } from '@/store/toastStore';
+import { API_BASE_URL } from '@/lib/apiConfig';
+import { getApiErrorMessage } from '@/utils/apiError';
+import type {
+  AuthActionResult,
+  AuthLoginCredentials,
+  AuthLoginResult,
+  AuthModalMode,
+  AuthOtpRequest,
+  AuthPortalRole,
+  OtpVerificationMode,
+  RegisterRequest,
+  ResetPasswordRequest,
+  UserRole,
+  VerifyOtpRequest,
+  VerifyOtpResult,
+  VerifyResetOtpRequest,
+  VerifyResetOtpResult,
+} from '@/types/auth.types';
 import mentorQLogo from '../assets/mentorq-logo.svg?inline';
+
+function resolveDashboardPath(role: UserRole): string {
+  if (role === 'MENTOR') return '/mentor/dashboard';
+  if (role === 'ADMIN') return '/admin';
+  return '/dashboard';
+}
 
 export interface LandingPageProps {
   initialModal?: AuthModalMode | 'verify-otp';
@@ -44,14 +73,25 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
     open: boolean;
     key: number;
     email: string;
-    mode: 'verify' | 'reset';
-    expectedRole?: 'STUDENT' | 'MENTOR';
+    mode: OtpVerificationMode;
+    expectedRole?: AuthPortalRole;
   }>({
     open: initialModal === 'verify-otp',
     key: 1,
     email: '',
     mode: 'verify',
   });
+
+  const [login, { isLoading: isLoggingIn }] = useLoginMutation();
+  const [registerUser, { isLoading: isRegistering }] = useRegisterMutation();
+  const [sendOtp, { isLoading: isSendingOtp }] = useSendOtpMutation();
+  const [verifyOtp, { isLoading: isVerifyingOtp }] = useVerifyOtpMutation();
+  const [forgotPassword, { isLoading: isRequestingResetCode }] =
+    useForgotPasswordMutation();
+  const [verifyResetOtp, { isLoading: isVerifyingResetCode }] =
+    useVerifyResetOtpMutation();
+  const [resetPassword, { isLoading: isResettingPassword }] =
+    useResetPasswordMutation();
 
   useEffect(() => {
     const updateWordmark = () => {
@@ -72,13 +112,7 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
       const parsedUser = JSON.parse(decodeURIComponent(userParam));
       dispatch(setCredentials({ token, user: parsedUser }));
       showToast('Logged in with Google successfully!', 'success');
-      const destination =
-        parsedUser.role === 'MENTOR'
-          ? '/mentor/dashboard'
-          : parsedUser.role === 'ADMIN'
-            ? '/admin'
-            : '/dashboard';
-      navigate(destination, { replace: true });
+      navigate(resolveDashboardPath(parsedUser.role), { replace: true });
     } catch {
       showToast('Unable to complete Google sign-in.', 'error');
     }
@@ -93,7 +127,7 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
     setAuthOpen(false);
   };
 
-  const handleRequireOtp = (payload: AuthModalOtpPayload) => {
+  const handleRequireOtp = (payload: AuthOtpRequest) => {
     setOtpState((prev) => ({
       open: true,
       key: prev.key + 1,
@@ -105,6 +139,167 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
 
   const handleCloseOtp = () => {
     setOtpState((prev) => ({ ...prev, open: false }));
+  };
+
+  const handleLogin = async (
+    credentials: AuthLoginCredentials,
+    expectedRole: AuthPortalRole,
+  ): Promise<AuthLoginResult> => {
+    try {
+      const response = await login({ ...credentials, expectedRole }).unwrap();
+      if (response.user.role !== 'ADMIN' && response.user.role !== expectedRole) {
+        const message = `Please use the ${
+          response.user.role === 'MENTOR' ? 'Mentor' : 'Student'
+        } login portal.`;
+        showToast(message, 'error');
+        return { ok: false, message };
+      }
+
+      dispatch(
+        setCredentials({ token: response.access_token, user: response.user }),
+      );
+      showToast('Logged in successfully!', 'success');
+      return {
+        ok: true,
+        redirectTo: resolveDashboardPath(response.user.role),
+      };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Invalid email or password.');
+      showToast(message, 'error');
+      return {
+        ok: false,
+        message,
+        requiresVerification: message.includes('Please verify your email'),
+      };
+    }
+  };
+
+  const handleRegister = async (
+    request: RegisterRequest,
+  ): Promise<AuthActionResult> => {
+    try {
+      await registerUser(request).unwrap();
+      const message =
+        'Account created! Please verify your email with the OTP sent.';
+      showToast(message, 'success');
+      return { ok: true, message };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Registration failed.');
+      showToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
+  const handleGoogleLogin = (expectedRole: AuthPortalRole) => {
+    window.location.href = `${API_BASE_URL}/auth/google?state=${expectedRole}`;
+  };
+
+  const sendVerificationCode = async (
+    email: string,
+    fallbackMessage: string,
+    successToast: string,
+    successMessage: string,
+  ): Promise<AuthActionResult> => {
+    try {
+      await sendOtp({ email }).unwrap();
+      showToast(successToast, 'success');
+      return { ok: true, message: successMessage };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, fallbackMessage);
+      showToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
+  const handleSendOtp = (email: string) =>
+    sendVerificationCode(
+      email,
+      'Failed to send verification code.',
+      'Verification code sent to your email.',
+      'Verification code sent.',
+    );
+
+  const handleResendOtp = (email: string) =>
+    sendVerificationCode(
+      email,
+      'Could not resend OTP.',
+      'A new code has been sent!',
+      'A new verification code has been sent.',
+    );
+
+  const handleVerifyOtp = async (
+    request: VerifyOtpRequest,
+  ): Promise<VerifyOtpResult> => {
+    try {
+      const response = await verifyOtp(request).unwrap();
+      if (response.access_token && response.user) {
+        dispatch(
+          setCredentials({
+            token: response.access_token,
+            user: response.user,
+          }),
+        );
+        showToast('Email verified successfully!', 'success');
+        return {
+          ok: true,
+          redirectTo: resolveDashboardPath(response.user.role),
+        };
+      }
+      showToast('Verification complete! Please sign in.', 'success');
+      return { ok: true, redirectTo: null };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(
+        err,
+        'That code does not match. Try again.',
+      );
+      showToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
+  const handleRequestPasswordReset = async (
+    email: string,
+  ): Promise<AuthActionResult> => {
+    try {
+      const response = await forgotPassword({ email }).unwrap();
+      showToast(response.message, 'success');
+      return { ok: true, message: response.message };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Failed to send reset code.');
+      showToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
+  const handleVerifyResetCode = async (
+    request: VerifyResetOtpRequest,
+  ): Promise<VerifyResetOtpResult> => {
+    try {
+      const response = await verifyResetOtp(request).unwrap();
+      return {
+        ok: true,
+        message: response.message,
+        resetToken: response.resetToken,
+      };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'That code does not match. Try again.');
+      showToast(message, 'error');
+      return { ok: false, message };
+    }
+  };
+
+  const handleResetPassword = async (
+    request: ResetPasswordRequest,
+  ): Promise<AuthActionResult> => {
+    try {
+      const response = await resetPassword(request).unwrap();
+      showToast(response.message, 'success');
+      return { ok: true, message: response.message };
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Failed to reset password.');
+      showToast(message, 'error');
+      return { ok: false, message };
+    }
   };
 
   const handleRequestFromGallery = (mentor: GalleryMentor) => {
@@ -251,9 +446,17 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
       <AuthModal
         open={authOpen}
         mode={authMode}
+        isLoggingIn={isLoggingIn}
+        isRegistering={isRegistering}
+        isSendingResetCode={isRequestingResetCode}
         onModeChange={setAuthMode}
         onClose={handleCloseAuth}
+        onNavigate={navigate}
         onRequireOtp={handleRequireOtp}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
+        onGoogleLogin={handleGoogleLogin}
+        onRequestPasswordReset={handleRequestPasswordReset}
       />
 
       <OtpVerificationModal
@@ -262,6 +465,18 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
         email={otpState.email}
         mode={otpState.mode}
         expectedRole={otpState.expectedRole}
+        isRequestingResetCode={isRequestingResetCode}
+        isVerifyingResetCode={isVerifyingResetCode}
+        isResettingPassword={isResettingPassword}
+        isSendingOtp={isSendingOtp}
+        isVerifyingOtp={isVerifyingOtp}
+        onSendOtp={handleSendOtp}
+        onResendOtp={handleResendOtp}
+        onVerifyOtp={handleVerifyOtp}
+        onNavigate={navigate}
+        onRequestResetCode={handleRequestPasswordReset}
+        onVerifyResetCode={handleVerifyResetCode}
+        onResetPassword={handleResetPassword}
         onClose={handleCloseOtp}
         onSuccessLoginRedirect={() => openAuthModal('student')}
       />
