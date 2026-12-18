@@ -1,15 +1,18 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query'
-import { getToken, setToken, clearSession, getActiveRole } from '@/lib/roleContext'
-import { logout } from '@/store/slices/authSlice'
+import { getToken, getActiveRole, roleFromUser } from '@/lib/roleContext'
+import { logout, tokenRefreshed } from '@/store/slices/authSlice'
+import type { AuthResponse, ReauthExtraOptions } from '@/types/auth.types'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:3133/api/v1'
 
 // ---------------------------------------------------------------------------
-// Raw base query — attaches the role-namespaced Bearer token
+// Raw base query — attaches the role-namespaced Bearer token and sends the
+// httpOnly refresh cookie on every request.
 // ---------------------------------------------------------------------------
 const rawBaseQuery = fetchBaseQuery({
   baseUrl,
+  credentials: 'include',
   prepareHeaders: (headers) => {
     const token = getToken() // auto-resolves role from current URL
     if (token) {
@@ -19,42 +22,79 @@ const rawBaseQuery = fetchBaseQuery({
   },
 })
 
+// Refresh authenticates solely with the httpOnly cookie, so it must never
+// carry the expired Bearer token.
+const refreshBaseQuery = fetchBaseQuery({
+  baseUrl,
+  credentials: 'include',
+})
+
+// Coalesce concurrent 401s into a single refresh call: the backend rotates the
+// refresh token on every call, so parallel refreshes would invalidate each other.
+let inFlightRefresh: Promise<AuthResponse | null> | null = null
+
+const requestRefresh = (
+  api: Parameters<typeof refreshBaseQuery>[1],
+  extraOptions: ReauthExtraOptions,
+): Promise<AuthResponse | null> => {
+  if (inFlightRefresh) {
+    return inFlightRefresh
+  }
+
+  const request = Promise.resolve(
+    refreshBaseQuery(
+      { url: '/auth/refresh', method: 'POST' },
+      api,
+      extraOptions,
+    ),
+  )
+    .then((refreshResult) => (refreshResult.data as AuthResponse | undefined) ?? null)
+    .finally(() => {
+      inFlightRefresh = null
+    })
+
+  inFlightRefresh = request
+  return request
+}
+
 // ---------------------------------------------------------------------------
-// Wrapper with automatic 401 → refresh → retry logic
+// Wrapper with automatic 401 → refresh → single retry logic
 // ---------------------------------------------------------------------------
 const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
   unknown,
-  FetchBaseQueryError
+  FetchBaseQueryError,
+  ReauthExtraOptions
 > = async (args, api, extraOptions) => {
-  let result = await rawBaseQuery(args, api, extraOptions)
+  const result = await rawBaseQuery(args, api, extraOptions)
 
-  if (result.error && result.error.status === 401) {
-    // Attempt to refresh the token
-    const refreshResult = await rawBaseQuery(
-      { url: '/auth/refresh', method: 'POST' },
-      api,
-      extraOptions,
-    )
-
-    if (refreshResult.data) {
-      const data = refreshResult.data as { access_token: string }
-      const role = getActiveRole()
-
-      // Persist the fresh token under the correct namespace
-      setToken(data.access_token, role)
-
-      // Retry the original request with the new token
-      result = await rawBaseQuery(args, api, extraOptions)
-    } else {
-      // Refresh failed — clear session for the current role only
-      const role = getActiveRole()
-      clearSession(role)
-      api.dispatch(logout(role))
-    }
+  if (result.error?.status !== 401 || extraOptions?._retry) {
+    return result
   }
 
-  return result
+  const role = getActiveRole()
+  if (role === 'admin') {
+    // Admin tokens use a dedicated strategy and have no refresh endpoint.
+    api.dispatch(logout(role))
+    return result
+  }
+
+  const refreshed = await requestRefresh(api, extraOptions)
+
+  if (!refreshed) {
+    api.dispatch(logout(role))
+    return result
+  }
+
+  if (roleFromUser(refreshed.user) !== role) {
+    // The refresh cookie belongs to another role's session; do not mix tokens.
+    api.dispatch(logout(role))
+    return result
+  }
+
+  api.dispatch(tokenRefreshed({ role, token: refreshed.access_token }))
+
+  return rawBaseQuery(args, api, { ...extraOptions, _retry: true })
 }
 
 export const baseApi = createApi({
