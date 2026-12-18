@@ -1,6 +1,9 @@
 export const AUTH_CONFIG = {
   BCRYPT_SALT_ROUNDS: 10,
   OTP_EXPIRY_MS: 10 * 60 * 1000,
+  REFRESH_TOKEN_TTL_MS: 7 * 24 * 60 * 60 * 1000,
+  REFRESH_TOKEN_BYTES: 32,
+  REFRESH_TOKEN_HASH_ALGORITHM: 'sha256',
   OAUTH_PASSWORD_PLACEHOLDER: 'OAUTH_USER',
   DEFAULT_FRONTEND_URL: 'http://localhost:5180',
   LOGIN_ROUTES: {
@@ -26,4 +29,5 @@ export const AUTH_ERROR_MESSAGES = {
   INVALID_OR_EXPIRED_OTP: 'Invalid or expired OTP',
   USER_NO_LONGER_EXISTS: 'User no longer exists',
   ACCOUNT_SUSPENDED: 'Account is suspended',
+  INVALID_REFRESH_TOKEN: 'Invalid or expired refresh token',
 } as const;
