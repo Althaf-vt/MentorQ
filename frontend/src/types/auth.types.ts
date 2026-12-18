@@ -49,8 +49,11 @@ export interface RegisterRequest {
 
 export interface AuthResponse {
   access_token: string
-  refresh_token?: string
   user: User
+}
+
+export interface ReauthExtraOptions {
+  _retry?: boolean
 }
 
 export interface MentorOperatingHours {
