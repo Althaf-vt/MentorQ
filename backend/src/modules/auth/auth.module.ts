@@ -19,6 +19,8 @@ import { MailService } from './services/mail.service.js';
 import { RefreshTokenService } from './services/refresh-token.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { GoogleStrategy } from './strategies/google.strategy.js';
+import { UserStatusListener } from './events/user-status.listener.js';
+import { AUTH_CONFIG } from './constants/auth.constants.js';
 
 @Module({
   imports: [
@@ -32,7 +34,7 @@ import { GoogleStrategy } from './strategies/google.strategy.js';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1d' },
+        signOptions: { expiresIn: AUTH_CONFIG.ACCESS_TOKEN_TTL },
       }),
     }),
   ],
@@ -42,6 +44,7 @@ import { GoogleStrategy } from './strategies/google.strategy.js';
     MailService,
     JwtStrategy,
     GoogleStrategy,
+    UserStatusListener,
     {
       provide: OTP_REPOSITORY,
       useClass: OtpRepository,

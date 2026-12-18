@@ -201,7 +201,7 @@ describe('token issuer actor claims', () => {
       password,
     });
 
-    expect(result.access_token).toBe('signed-token');
+    expect(result.tokenResponse.access_token).toBe('signed-token');
     expect(signMock).toHaveBeenCalledWith(
       expect.objectContaining({
         sub: 'user-1',

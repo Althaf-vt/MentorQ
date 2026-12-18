@@ -10,7 +10,6 @@ export interface AuthUserDto {
 
 export interface AuthTokenResponseDto {
   access_token: string;
-  refresh_token?: string;
   user: AuthUserDto;
 }
 
@@ -22,14 +21,17 @@ export interface AuthMessageResponseDto {
 export interface AuthOtpVerifyResponseDto {
   message: string;
   access_token?: string;
-  refresh_token?: string;
   user?: AuthUserDto;
 }
 
-export interface JwtUserPayload {
-  id: string;
-  email: string;
-  role: string;
+export interface AuthSessionResult {
+  tokenResponse: AuthTokenResponseDto;
+  refreshToken: string;
+}
+
+export interface AuthOtpVerifyResult {
+  response: AuthOtpVerifyResponseDto;
+  refreshToken?: string;
 }
 
 export interface GoogleOAuthProfile {

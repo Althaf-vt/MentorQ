@@ -10,10 +10,9 @@ import { RefreshTokenService } from './refresh-token.service.js';
 import { AuthDtoMapper } from '../mappers/auth.dto-mapper.js';
 import { RoleVerificationPolicy } from '../policies/role-verification.policy.js';
 import {
-  AuthTokenResponseDto,
-  JwtUserPayload,
   AuthMessageResponseDto,
-  AuthOtpVerifyResponseDto,
+  AuthSessionResult,
+  AuthOtpVerifyResult,
   GoogleOAuthProfile,
 } from '../types/auth.type.js';
 import { RegisterDto } from '../dto/register.dto.js';
@@ -53,13 +52,13 @@ export class AuthService {
 
     await this.sendOtp(user.email);
 
-    return {
-      message: AUTH_MESSAGES.REGISTRATION_SUCCESS,
-      email: user.email,
-    };
+    return AuthDtoMapper.toMessageResponse(
+      AUTH_MESSAGES.REGISTRATION_SUCCESS,
+      user.email,
+    );
   }
 
-  async login(credentials: LoginDto): Promise<AuthTokenResponseDto> {
+  async login(credentials: LoginDto): Promise<AuthSessionResult> {
     const user = await this.usersService.findByEmail(credentials.email);
     if (!user) {
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS);
@@ -79,7 +78,7 @@ export class AuthService {
       throw new AppException(ErrorCode.EMAIL_NOT_VERIFIED, AUTH_ERROR_MESSAGES.EMAIL_NOT_VERIFIED);
     }
 
-    return this.generateToken(user);
+    return this.generateSession(user);
   }
 
   async sendOtp(email: string): Promise<AuthMessageResponseDto> {
@@ -89,14 +88,14 @@ export class AuthService {
     await this.otpRepository.upsertOtp(email, otpCode, expiresAt);
 
     await this.mailService.sendOtp(email, otpCode);
-    return { message: AUTH_MESSAGES.OTP_SENT };
+    return AuthDtoMapper.toMessageResponse(AUTH_MESSAGES.OTP_SENT);
   }
 
   async verifyOtp(
     email: string,
     code: string,
     expectedRole?: string,
-  ): Promise<AuthOtpVerifyResponseDto> {
+  ): Promise<AuthOtpVerifyResult> {
     const otp = await this.otpRepository.findValidOtp(email, code);
     if (!otp || (otp.expiresAt || otp.expires_at) < new Date()) {
       throw new AppException(ErrorCode.INVALID_OR_EXPIRED_OTP, AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_OTP);
@@ -111,32 +110,48 @@ export class AuthService {
     await this.otpRepository.markAsVerified(otp.id || otp._id);
 
     if (!user) {
-      return { message: AUTH_MESSAGES.OTP_VERIFIED };
+      return {
+        response: AuthDtoMapper.toOtpVerifiedMessageResponse(
+          AUTH_MESSAGES.OTP_VERIFIED,
+        ),
+      };
     }
 
     const updatedUser = await this.usersService.verifyUser(user.id || user._id);
-    const tokenData = await this.generateToken(updatedUser);
+    const session = await this.generateSession(updatedUser);
     return {
-      message: AUTH_MESSAGES.OTP_VERIFIED,
-      ...tokenData,
+      response: AuthDtoMapper.toOtpVerifiedResponse(
+        AUTH_MESSAGES.OTP_VERIFIED,
+        session.tokenResponse,
+      ),
+      refreshToken: session.refreshToken,
     };
   }
 
-  private async generateToken(user: UserModel): Promise<AuthTokenResponseDto> {
+  private async generateSession(user: UserModel): Promise<AuthSessionResult> {
     const id = user.id || user._id;
-    const payload = { sub: id, email: user.email, role: user.role, actor: TOKEN_ACTORS.USER };
     const refreshToken = await this.refreshTokenService.issueRefreshToken(id);
-    return AuthDtoMapper.toTokenResponse(
-      this.jwtService.sign(payload),
+    return AuthDtoMapper.toSessionResult(
+      this.signAccessToken(user),
       user,
       refreshToken.token,
     );
   }
 
+  private signAccessToken(user: UserModel): string {
+    const payload = {
+      sub: user.id || user._id,
+      email: user.email,
+      role: user.role,
+      actor: TOKEN_ACTORS.USER,
+    };
+    return this.jwtService.sign(payload);
+  }
+
   async validateGoogleUser(
     profile: GoogleOAuthProfile,
     expectedRole?: string,
-  ): Promise<AuthTokenResponseDto> {
+  ): Promise<AuthSessionResult> {
     let user = await this.usersService.findByEmail(profile.emails[0].value);
 
     if (user) {
@@ -156,16 +171,54 @@ export class AuthService {
     } else if (!user.is_verified) {
       user = await this.usersService.verifyUser(user.id || user._id);
     }
-    return this.generateToken(user);
+    return this.generateSession(user);
   }
 
-  async refreshToken(jwtUser: JwtUserPayload): Promise<AuthTokenResponseDto> {
-    const user = await this.usersService.findById(jwtUser.id);
-    if (!user) {
-      throw new AppException(ErrorCode.USER_NOT_FOUND, AUTH_ERROR_MESSAGES.USER_NO_LONGER_EXISTS);
+  async refreshSession(rawToken?: string): Promise<AuthSessionResult> {
+    if (!rawToken) {
+      throw this.invalidRefreshToken();
     }
-    AccountStatusPolicy.assertActive(user.status);
-    return this.generateToken(user);
+
+    const userId = await this.refreshTokenService.resolveTokenOwnerId(rawToken);
+    if (!userId) {
+      throw this.invalidRefreshToken();
+    }
+
+    const user = await this.usersService.findByIdOrNull(userId);
+    if (!user) {
+      await this.refreshTokenService.revokeAllRefreshTokens(userId);
+      throw this.invalidRefreshToken();
+    }
+
+    if (!AccountStatusPolicy.isActive(user.status)) {
+      await this.refreshTokenService.revokeAllRefreshTokens(userId);
+      AccountStatusPolicy.assertActive(user.status);
+    }
+
+    const rotated = await this.refreshTokenService.rotateRefreshToken(rawToken);
+    return AuthDtoMapper.toSessionResult(
+      this.signAccessToken(user),
+      user,
+      rotated.token,
+    );
+  }
+
+  async logout(rawToken?: string): Promise<AuthMessageResponseDto> {
+    if (rawToken) {
+      const userId =
+        await this.refreshTokenService.resolveTokenOwnerId(rawToken);
+      if (userId) {
+        await this.refreshTokenService.revokeAllRefreshTokens(userId);
+      }
+    }
+    return AuthDtoMapper.toMessageResponse(AUTH_MESSAGES.LOGGED_OUT);
+  }
+
+  private invalidRefreshToken(): AppException {
+    return new AppException(
+      ErrorCode.UNAUTHORIZED,
+      AUTH_ERROR_MESSAGES.INVALID_REFRESH_TOKEN,
+    );
   }
 
   async validateToken(token: string): Promise<UserModel | null> {

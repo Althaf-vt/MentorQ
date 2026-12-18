@@ -13,6 +13,10 @@ import type { MailService } from '../src/modules/auth/services/mail.service.js';
 import type { RefreshTokenService } from '../src/modules/auth/services/refresh-token.service.js';
 import type { IOtpRepository } from '../src/modules/auth/repositories/otp.repository.interface.js';
 import type { UserModel } from '../src/modules/users/types/user.type.js';
+import {
+  AUTH_ERROR_MESSAGES,
+  AUTH_MESSAGES,
+} from '../src/modules/auth/constants/auth.constants.js';
 
 function makeUser(overrides: Partial<UserModel> = {}): UserModel {
   return {
@@ -39,10 +43,13 @@ const configService = {
 
 describe('AuthService suspended-account enforcement', () => {
   const findByEmailMock = vi.fn();
-  const findByIdMock = vi.fn();
+  const findByIdOrNullMock = vi.fn();
   const findValidOtpMock = vi.fn();
   const markAsVerifiedMock = vi.fn();
   const issueRefreshTokenMock = vi.fn();
+  const resolveTokenOwnerIdMock = vi.fn();
+  const rotateRefreshTokenMock = vi.fn();
+  const revokeAllRefreshTokensMock = vi.fn();
   const signMock = vi.fn().mockReturnValue('signed-token');
   let service: AuthService;
 
@@ -54,7 +61,7 @@ describe('AuthService suspended-account enforcement', () => {
     });
     const usersService = {
       findByEmail: findByEmailMock,
-      findById: findByIdMock,
+      findByIdOrNull: findByIdOrNullMock,
     } as unknown as UsersService;
     const otpRepository = {
       findValidOtp: findValidOtpMock,
@@ -62,6 +69,9 @@ describe('AuthService suspended-account enforcement', () => {
     } as unknown as IOtpRepository;
     const refreshTokenService = {
       issueRefreshToken: issueRefreshTokenMock,
+      resolveTokenOwnerId: resolveTokenOwnerIdMock,
+      rotateRefreshToken: rotateRefreshTokenMock,
+      revokeAllRefreshTokens: revokeAllRefreshTokensMock,
     } as unknown as RefreshTokenService;
     service = new AuthService(
       usersService,
@@ -72,7 +82,7 @@ describe('AuthService suspended-account enforcement', () => {
     );
   });
 
-  it('issues a refresh token with a successful login', async () => {
+  it('issues a refresh cookie token with a successful login', async () => {
     const passwordHash = await bcrypt.hash('pw', 4);
     findByEmailMock.mockResolvedValue(
       makeUser({ passwordHash, password_hash: passwordHash }),
@@ -83,7 +93,9 @@ describe('AuthService suspended-account enforcement', () => {
       password: 'pw',
     });
 
-    expect(result.refresh_token).toBe('refresh-token-1');
+    expect(result.refreshToken).toBe('refresh-token-1');
+    expect(result.tokenResponse.access_token).toBe('signed-token');
+    expect('refresh_token' in result.tokenResponse).toBe(false);
     expect(issueRefreshTokenMock).toHaveBeenCalledWith('user-1');
   });
 
@@ -139,20 +151,67 @@ describe('AuthService suspended-account enforcement', () => {
     expect(signMock).not.toHaveBeenCalled();
   });
 
-  it('rejects suspended users on refresh', async () => {
-    findByIdMock.mockResolvedValue(
+  it('rejects suspended users on refresh and revokes their tokens', async () => {
+    resolveTokenOwnerIdMock.mockResolvedValue('user-1');
+    findByIdOrNullMock.mockResolvedValue(
       makeUser({ status: USER_STATUS.SUSPENDED }),
     );
 
-    await expect(
-      service.refreshToken({
-        id: 'user-1',
-        email: 'student@example.com',
-        role: USER_ROLES.STUDENT,
-      }),
-    ).rejects.toMatchObject({
+    await expect(service.refreshSession('raw-token')).rejects.toMatchObject({
       code: ErrorCode.ACCOUNT_SUSPENDED,
     });
+    expect(revokeAllRefreshTokensMock).toHaveBeenCalledWith('user-1');
+    expect(rotateRefreshTokenMock).not.toHaveBeenCalled();
+  });
+
+  it('rotates a valid refresh token and returns a new access token', async () => {
+    resolveTokenOwnerIdMock.mockResolvedValue('user-1');
+    findByIdOrNullMock.mockResolvedValue(makeUser());
+    rotateRefreshTokenMock.mockResolvedValue({
+      userId: 'user-1',
+      token: 'rotated-refresh',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const result = await service.refreshSession('raw-token');
+
+    expect(result.refreshToken).toBe('rotated-refresh');
+    expect(result.tokenResponse.access_token).toBe('signed-token');
+    expect(signMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sub: 'user-1',
+        actor: TOKEN_ACTORS.USER,
+      }),
+    );
+  });
+
+  it('rejects missing, unknown, and deleted-user refresh tokens', async () => {
+    await expect(service.refreshSession()).rejects.toMatchObject({
+      code: ErrorCode.UNAUTHORIZED,
+      message: AUTH_ERROR_MESSAGES.INVALID_REFRESH_TOKEN,
+    });
+
+    resolveTokenOwnerIdMock.mockResolvedValueOnce(null);
+    await expect(service.refreshSession('unknown')).rejects.toMatchObject({
+      code: ErrorCode.UNAUTHORIZED,
+    });
+
+    resolveTokenOwnerIdMock.mockResolvedValueOnce('deleted-user');
+    findByIdOrNullMock.mockResolvedValueOnce(null);
+    await expect(service.refreshSession('stale')).rejects.toMatchObject({
+      code: ErrorCode.UNAUTHORIZED,
+    });
+    expect(revokeAllRefreshTokensMock).toHaveBeenCalledWith('deleted-user');
+    expect(rotateRefreshTokenMock).not.toHaveBeenCalled();
+  });
+
+  it('revokes all tokens for the user on logout', async () => {
+    resolveTokenOwnerIdMock.mockResolvedValue('user-1');
+
+    const result = await service.logout('raw-token');
+
+    expect(result.message).toBe(AUTH_MESSAGES.LOGGED_OUT);
+    expect(revokeAllRefreshTokensMock).toHaveBeenCalledWith('user-1');
   });
 
   it('returns null from validateToken for suspended users', async () => {
