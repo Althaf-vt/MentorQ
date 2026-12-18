@@ -80,10 +80,7 @@ export const TicketHistoryArchivePage: React.FC = () => {
   // Sort descending by date
   const sorted = useMemo(() => {
     const getTimestamp = (t: Ticket): number => {
-      const raw =
-        t.createdAt ||
-        (t as { created_at?: string }).created_at ||
-        (t as { updatedAt?: string }).updatedAt
+      const raw = t.createdAt || t.updatedAt
       return raw ? new Date(raw).getTime() : 0
     }
     return [...filtered].sort((a, b) => getTimestamp(b) - getTimestamp(a))
@@ -101,18 +98,9 @@ export const TicketHistoryArchivePage: React.FC = () => {
 
   // Map ticket to SessionDetailData for modal
   const mapTicketToSession = (t: Ticket): SessionDetailData => {
-    const ticketId = t._id || (t as { id?: string }).id || ''
-    const ended =
-      t.updatedAt ||
-      (t as { updated_at?: string }).updated_at ||
-      t.createdAt ||
-      (t as { created_at?: string }).created_at
-    const mentorName =
-      typeof t.mentor_id === 'object' &&
-      t.mentor_id !== null &&
-      'fullName' in t.mentor_id
-        ? (t.mentor_id as { fullName?: string }).fullName
-        : 'Mentor'
+    const ticketId = t.id
+    const ended = t.updatedAt || t.createdAt
+    const mentorName = 'Mentor'
 
     return {
       id: ticketId,
@@ -123,12 +111,12 @@ export const TicketHistoryArchivePage: React.FC = () => {
         t.status === 'COMPLETED'
           ? 'Session completed and solution verified with mentor.'
           : undefined,
-      guidance: t.guidance_message,
-      notes: t.guidance_message
+      guidance: t.guidanceMessage ?? undefined,
+      notes: t.guidanceMessage
         ? [
             {
               title: t.topic,
-              description: t.guidance_message,
+              description: t.guidanceMessage,
               format: 'Guidance Note',
               mentor: mentorName,
             },
@@ -140,11 +128,11 @@ export const TicketHistoryArchivePage: React.FC = () => {
           text: t.description,
           at: t.createdAt,
         },
-        ...(t.guidance_message
+        ...(t.guidanceMessage
           ? [
               {
                 author: 'mentor',
-                text: t.guidance_message,
+                text: t.guidanceMessage,
                 at: ended,
               },
             ]
@@ -279,12 +267,8 @@ export const TicketHistoryArchivePage: React.FC = () => {
             </thead>
             <tbody>
               {paginated.map((t) => {
-                const ticketId = t._id || (t as { id?: string }).id || ''
-                const dateRaw =
-                  t.updatedAt ||
-                  (t as { updated_at?: string }).updated_at ||
-                  t.createdAt ||
-                  (t as { created_at?: string }).created_at
+                const ticketId = t.id
+                const dateRaw = t.updatedAt || t.createdAt
                 const dateIso = (() => {
                   if (!dateRaw) return new Date().toISOString()
                   const d = new Date(dateRaw)

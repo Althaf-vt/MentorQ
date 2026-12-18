@@ -63,7 +63,7 @@ export function UserSettingsPage() {
   const { data: mentorTickets } = useGetMentorTicketsQuery(undefined, { skip: !isMentor })
   const completedTickets = (isMentor ? mentorTickets : studentTickets)?.filter(ticket => ticket.status === 'COMPLETED') ?? []
   const totalMinutes = completedTickets.reduce(
-    (minutes, ticket) => minutes + (ticket.actual_time_spent_minutes || ticket.requested_minutes || 0),
+    (minutes, ticket) => minutes + (ticket.actualTimeSpentMinutes || ticket.requestedMinutes || 0),
     0,
   )
 

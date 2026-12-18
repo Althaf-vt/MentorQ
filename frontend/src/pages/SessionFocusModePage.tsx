@@ -79,7 +79,7 @@ export const SessionFocusModePage: React.FC = () => {
   const [createReview, { isLoading: isReviewing }] = useCreateReviewMutation()
 
   // Live countdown timer state
-  const totalDurationMinutes = ticket?.requested_minutes || 15
+  const totalDurationMinutes = ticket?.requestedMinutes || 15
   const [timeLeft, setTimeLeft] = useState(totalDurationMinutes * 60)
 
   // Sync server messages into localMessages
@@ -439,12 +439,7 @@ export const SessionFocusModePage: React.FC = () => {
   const progress = Math.max(0, Math.min(1, timeLeft / (totalDurationMinutes * 60)))
   const isEnded = timeLeft === 0 || Boolean(peerEndedInfo)
 
-  const mentorNameDisplay =
-    ticket?.mentor_id &&
-    typeof ticket.mentor_id === 'object' &&
-    'fullName' in ticket.mentor_id
-      ? (ticket.mentor_id as { fullName?: string }).fullName
-      : 'Mentor'
+  const mentorNameDisplay = 'Mentor'
 
   return (
     <main className="preview-main live-room" aria-labelledby="live-title">
@@ -672,7 +667,7 @@ export const SessionFocusModePage: React.FC = () => {
             messages={localMessages}
             currentUserId={user?.id}
             mentorName={mentorNameDisplay}
-            studentName={ticket?.student_id && typeof ticket.student_id === 'object' && 'fullName' in ticket.student_id ? (ticket.student_id as { fullName?: string }).fullName : 'Student'}
+            studentName="Student"
             onClose={() => setChatOpen(false)}
             onSendMessage={handleSendMessage}
             isMentor={activeRole === 'mentor'}

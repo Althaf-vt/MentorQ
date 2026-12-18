@@ -115,8 +115,8 @@ export const MentorDashboardPage: React.FC = () => {
   // 1. Pending pool: sorted by oldest first
   const sortedPendingPool = useMemo(() => {
     return [...pendingPool].sort((a, b) => {
-      const timeA = new Date(a.createdAt || (a as { created_at?: string }).created_at || 0).getTime()
-      const timeB = new Date(b.createdAt || (b as { created_at?: string }).created_at || 0).getTime()
+      const timeA = new Date(a.createdAt || 0).getTime()
+      const timeB = new Date(b.createdAt || 0).getTime()
       return timeA - timeB
     })
   }, [pendingPool])
@@ -124,8 +124,8 @@ export const MentorDashboardPage: React.FC = () => {
   // 2. Active tickets: sorted by oldest first
   const sortedActiveTickets = useMemo(() => {
     return [...activeTicketsRaw].sort((a, b) => {
-      const timeA = new Date(a.createdAt || (a as { created_at?: string }).created_at || 0).getTime()
-      const timeB = new Date(b.createdAt || (b as { created_at?: string }).created_at || 0).getTime()
+      const timeA = new Date(a.createdAt || 0).getTime()
+      const timeB = new Date(b.createdAt || 0).getTime()
       return timeA - timeB
     })
   }, [activeTicketsRaw])
@@ -133,12 +133,8 @@ export const MentorDashboardPage: React.FC = () => {
   // 3. History: sorted by newest first
   const sortedHistoryTickets = useMemo(() => {
     return [...historyTicketsRaw].sort((a, b) => {
-      const timeA = new Date(
-        a.createdAt || (a as { created_at?: string }).created_at || (a as { updatedAt?: string }).updatedAt || 0
-      ).getTime()
-      const timeB = new Date(
-        b.createdAt || (b as { created_at?: string }).created_at || (b as { updatedAt?: string }).updatedAt || 0
-      ).getTime()
+      const timeA = new Date(a.createdAt || a.updatedAt || 0).getTime()
+      const timeB = new Date(b.createdAt || b.updatedAt || 0).getTime()
       return timeB - timeA
     })
   }, [historyTicketsRaw])
@@ -229,21 +225,12 @@ export const MentorDashboardPage: React.FC = () => {
 
   // Active focus session ticket (if one exists)
   const activeFocusTicket = sortedActiveTickets.find((t) => t.status === 'ACTIVE')
-  const activeFocusId = activeFocusTicket
-    ? (() => {
-        const r = activeFocusTicket._id || (activeFocusTicket as { id?: string }).id
-        return typeof r === 'string' ? r : r ? String(r) : ''
-      })()
-    : ''
+  const activeFocusId = activeFocusTicket?.id ?? ''
 
   // Map history ticket to SessionDetailData
   const mapTicketToSession = (t: Ticket): SessionDetailData => {
-    const ticketId = t._id || (t as { id?: string }).id || ''
-    const ended =
-      t.updatedAt ||
-      (t as { updated_at?: string }).updated_at ||
-      t.createdAt ||
-      (t as { created_at?: string }).created_at
+    const ticketId = t.id
+    const ended = t.updatedAt || t.createdAt
 
     return {
       id: ticketId,
@@ -254,12 +241,12 @@ export const MentorDashboardPage: React.FC = () => {
         t.status === 'COMPLETED'
           ? 'Mentorship session concluded and problem solved.'
           : undefined,
-      guidance: t.guidance_message,
-      notes: t.guidance_message
+      guidance: t.guidanceMessage ?? undefined,
+      notes: t.guidanceMessage
         ? [
             {
               title: t.topic,
-              description: t.guidance_message,
+              description: t.guidanceMessage,
               format: 'Guidance Note',
               mentor: mentorName || 'You (Mentor)',
             },
@@ -271,11 +258,11 @@ export const MentorDashboardPage: React.FC = () => {
           text: t.description,
           at: t.createdAt,
         },
-        ...(t.guidance_message
+        ...(t.guidanceMessage
           ? [
               {
                 author: 'mentor',
-                text: t.guidance_message,
+                text: t.guidanceMessage,
                 at: ended,
               },
             ]
@@ -331,7 +318,7 @@ export const MentorDashboardPage: React.FC = () => {
           <div className="body">
             <div className="stamp" aria-hidden="true">&lt;/&gt;</div>
             <div>
-              <small>Live room / {activeFocusTicket.requested_minutes || 15} min session</small>
+              <small>Live room / {activeFocusTicket.requestedMinutes || 15} min session</small>
               <h2>{activeFocusTicket.topic}</h2>
               <button
                 className="cta join-live"
@@ -406,13 +393,8 @@ export const MentorDashboardPage: React.FC = () => {
 
           <div className="dashboard-ticket-grid">
             {sortedActiveTickets.map((t) => {
-              const rawId = t._id || (t as { id?: string }).id
-              const ticketId =
-                typeof rawId === 'string' ? rawId : rawId ? String(rawId) : ''
-              const duration =
-                t.requested_minutes ||
-                (t as { requestedMinutes?: number }).requestedMinutes ||
-                15
+              const ticketId = t.id
+              const duration = t.requestedMinutes || 15
 
               return (
                 <div key={ticketId} className="mentor-ticket-grid-item">
@@ -430,9 +412,7 @@ export const MentorDashboardPage: React.FC = () => {
                     }
                     tags={t.tags}
                     requestedMinutes={duration}
-                    createdAt={
-                      t.createdAt || (t as { created_at?: string }).created_at
-                    }
+                    createdAt={t.createdAt}
                     actionLabel="Enter Room"
                     onActionClick={() => handleStartFocusSession(ticketId)}
                   />
@@ -485,18 +465,8 @@ export const MentorDashboardPage: React.FC = () => {
               </thead>
               <tbody>
                 {paginatedHistory.map((t) => {
-                  const rawId = t._id || (t as { id?: string }).id
-                  const ticketId =
-                    typeof rawId === 'string'
-                      ? rawId
-                      : rawId
-                      ? String(rawId)
-                      : ''
-                  const dateRaw =
-                    t.updatedAt ||
-                    (t as { updated_at?: string }).updated_at ||
-                    t.createdAt ||
-                    (t as { created_at?: string }).created_at
+                  const ticketId = t.id
+                  const dateRaw = t.updatedAt || t.createdAt
                   const dateIso = (() => {
                     if (!dateRaw) return new Date().toISOString()
                     const d = new Date(dateRaw)

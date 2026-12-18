@@ -16,20 +16,17 @@ export interface TriageMessage {
 }
 
 export interface TriageTicketItem {
-  id?: string
-  _id?: string
+  id: string
   title?: string
   topic?: string
   description?: string
-  student?: string | { _id?: string; fullName?: string; email?: string }
-  student_id?: string | { _id?: string; fullName?: string; email?: string }
+  student?: string | { id?: string; fullName?: string; email?: string }
+  studentId?: string | { id?: string; fullName?: string; email?: string }
   minutes?: number
-  requested_minutes?: number
   requestedMinutes?: number
   status?: string
   tags?: string[]
   createdAt?: string | number | Date
-  created_at?: string
   messages?: TriageMessage[]
 }
 
@@ -60,8 +57,7 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
 
   // Safe property helpers
   const getTicketId = (t: TriageTicketItem): string => {
-    const raw = t.id || t._id || ''
-    return typeof raw === 'string' ? raw : String(raw)
+    return t.id
   }
 
   const getTicketTopic = (t: TriageTicketItem): string => {
@@ -69,7 +65,7 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
   }
 
   const getTicketDuration = (t: TriageTicketItem): number => {
-    return t.requested_minutes || t.requestedMinutes || t.minutes || 15
+    return t.requestedMinutes || t.minutes || 15
   }
 
   const getStudentName = (t: TriageTicketItem): string => {
@@ -77,8 +73,8 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
     if (t.student && typeof t.student === 'object' && 'fullName' in t.student && t.student.fullName) {
       return t.student.fullName
     }
-    if (t.student_id && typeof t.student_id === 'object' && 'fullName' in t.student_id && t.student_id.fullName) {
-      return t.student_id.fullName
+    if (t.studentId && typeof t.studentId === 'object' && 'fullName' in t.studentId && t.studentId.fullName) {
+      return t.studentId.fullName
     }
     return 'Student'
   }

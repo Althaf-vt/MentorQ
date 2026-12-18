@@ -8,9 +8,8 @@ export const ticketApi = baseApi.injectEndpoints({
       {
         topic: string
         description: string
-        requested_minutes?: number
-        tags?: string[]
-        mentor_id?: string
+        requested_minutes: number
+        tags: string[]
       }
     >({
       query: (body) => ({
@@ -53,6 +52,7 @@ export const ticketApi = baseApi.injectEndpoints({
       Ticket,
       { id: string; status: string; feedback_note?: string }
     >({
+      // Request body mirrors backend CancelTicketDto (feedback_note stays snake_case).
       query: ({ id, status, feedback_note }) => ({
         url: `/tickets/${id}/status`,
         method: 'PATCH',

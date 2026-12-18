@@ -3,24 +3,24 @@ export type TicketStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ACTIVE' | 'COM
 export interface TicketStatusHistory {
   status: string
   timestamp: string
-  feedback_note?: string
+  feedbackNote?: string
 }
 
 export interface Ticket {
-  _id: string
-  student_id: string | { _id: string; fullName: string; email: string }
-  mentor_id?: string | { _id: string; fullName: string; email: string }
+  id: string
+  studentId: string
+  mentorId: string | null
   topic: string
   description: string
-  requested_minutes: number
+  requestedMinutes: number
   status: TicketStatus
-  scheduled_time?: string
-  actual_time_spent_minutes?: number
+  scheduledTime: string | null
+  actualTimeSpentMinutes: number
   tags: string[]
-  guidance_message?: string
-  status_history: TicketStatusHistory[]
-  createdAt: string
-  updatedAt: string
+  guidanceMessage: string | null
+  statusHistory: TicketStatusHistory[]
+  createdAt?: string
+  updatedAt?: string
 }
 
 export type SessionStatus = 'ACTIVE' | 'COMPLETED' | 'TERMINATED'
