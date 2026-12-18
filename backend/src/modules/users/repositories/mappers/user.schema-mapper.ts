@@ -23,6 +23,7 @@ export class UserSchemaMapper {
       socialLinks: doc.social_links,
       isOnline: doc.is_online ?? false,
       favoriteMentors,
+      tokenVersion: doc.token_version ?? 0,
       createdAt: doc.created_at,
       updatedAt: doc.updated_at,
     };

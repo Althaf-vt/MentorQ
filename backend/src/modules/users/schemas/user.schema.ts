@@ -47,6 +47,9 @@ export class User {
   @Prop({ default: false })
   is_online: boolean;
 
+  @Prop({ required: true, default: 0 })
+  token_version: number;
+
   @Prop({ type: [{ type: Types.ObjectId, ref: 'User' }], default: [] })
   favorite_mentors: Types.ObjectId[];
 }

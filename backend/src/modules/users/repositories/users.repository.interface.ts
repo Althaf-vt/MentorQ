@@ -15,6 +15,10 @@ export interface IUsersRepository {
   updateProfile(id: string, input: UpdateUserProfileInput): Promise<UserModel | null>;
   updateAvatarUrl(id: string, avatarUrl: string | null): Promise<UserModel | null>;
   updateStatus(id: string, status: UserStatusType): Promise<UserModel | null>;
+  updatePasswordAndInvalidateSessions(
+    id: string,
+    passwordHash: string,
+  ): Promise<UserModel | null>;
   updateOnlineStatus(id: string, isOnline: boolean): Promise<void>;
   verify(id: string): Promise<UserModel | null>;
   addFavoriteMentor(userId: string, mentorId: string): Promise<UserModel | null>;

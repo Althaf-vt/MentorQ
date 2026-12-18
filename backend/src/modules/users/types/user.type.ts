@@ -35,6 +35,7 @@ export interface UserModel {
   socialLinks?: SocialLinks;
   isOnline: boolean;
   favoriteMentors: (string | UserModel)[];
+  tokenVersion?: number;
   createdAt?: Date;
   updatedAt?: Date;
 

@@ -68,6 +68,20 @@ export class UsersService {
     return this.usersRepository.findByEmail(email);
   }
 
+  async updatePasswordAndInvalidateSessions(
+    id: string,
+    passwordHash: string,
+  ): Promise<UserModel> {
+    const user = await this.usersRepository.updatePasswordAndInvalidateSessions(
+      id,
+      passwordHash,
+    );
+    if (!user) {
+      throw new AppException(ErrorCode.USER_NOT_FOUND, USER_ERROR_MESSAGES.NOT_FOUND);
+    }
+    return user;
+  }
+
   async updateProfile(id: string, updateData: UpdateUserDto): Promise<UserModel> {
     const user = await this.usersRepository.updateProfile(id, {
       fullName: updateData.fullName,

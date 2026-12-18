@@ -94,6 +94,26 @@ export class UsersRepository implements IUsersRepository {
     return updated ? UserSchemaMapper.toDomain(updated) : null;
   }
 
+  async updatePasswordAndInvalidateSessions(
+    id: string,
+    passwordHash: string,
+  ): Promise<UserModel | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
+    const updated = await this.userModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: { password_hash: passwordHash },
+          $inc: { token_version: 1 },
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
+    return updated ? UserSchemaMapper.toDomain(updated) : null;
+  }
+
   async updateOnlineStatus(id: string, isOnline: boolean): Promise<void> {
     await this.userModel
       .findByIdAndUpdate(id, { $set: { is_online: isOnline } })
