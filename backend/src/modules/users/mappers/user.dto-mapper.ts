@@ -62,10 +62,4 @@ export class UserDtoMapper {
       this.toDirectoryEntry(mentor, profileMap.get(mentor.id) || null),
     );
   }
-
-  static toFavoriteList(favorites: (string | UserModel)[]): (string | UserResponseDto)[] {
-    return favorites.map((m) =>
-      typeof m === 'object' && m ? this.toResponseDto(m) : m,
-    );
-  }
 }

@@ -61,10 +61,9 @@ export class UsersController {
   @Get('me/favorites')
   async getMyFavorites(
     @Req() req: AuthenticatedRequest,
-  ): Promise<UserEnvelopeDto<(string | UserResponseDto)[]>> {
-    const user = await this.usersService.findByIdWithFavorites(req.user.id);
-    const populatedFavorites = UserDtoMapper.toFavoriteList(user.favoriteMentors || []);
-    return { status: 'success', data: populatedFavorites };
+  ): Promise<UserEnvelopeDto<MentorDirectoryEntryDto[]>> {
+    const favorites = await this.usersService.getFavoriteMentors(req.user.id);
+    return { status: 'success', data: favorites };
   }
 
   @Get('mentors/directory')
