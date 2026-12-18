@@ -1,4 +1,4 @@
-import { TicketModel } from '../types/ticket.type.js';
+import { TicketModel, TicketStatusHistoryDto } from '../types/ticket.type.js';
 import {
   TicketResponseDto,
   TicketQueuePositionResponseDto,
@@ -18,10 +18,22 @@ export class TicketDtoMapper {
       actualTimeSpentMinutes: model.actualTimeSpentMinutes,
       tags: model.tags || [],
       guidanceMessage: model.guidanceMessage ?? null,
-      statusHistory: model.statusHistory || [],
+      statusHistory: this.toStatusHistoryDtoList(model.statusHistory),
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
     };
+  }
+
+  private static toStatusHistoryDtoList(
+    history: TicketModel['statusHistory'] = [],
+  ): TicketStatusHistoryDto[] {
+    return history.map((item) => ({
+      status: item.status,
+      timestamp: item.timestamp,
+      ...(item.feedback_note !== undefined
+        ? { feedbackNote: item.feedback_note }
+        : {}),
+    }));
   }
 
   static toResponseDtoList(models: TicketModel[]): TicketResponseDto[] {
