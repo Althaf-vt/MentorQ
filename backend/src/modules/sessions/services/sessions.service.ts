@@ -8,7 +8,6 @@ import {
 } from '../repositories/sessions.repository.interface.js';
 import { TicketsService } from '../../tickets/services/tickets.service.js';
 import { SessionModel } from '../types/session.type.js';
-import { SessionSummary } from '../types/session-summary.type.js';
 import {
   SESSION_EVENTS,
   SessionFocusStartedEvent,
@@ -20,7 +19,6 @@ import {
   SESSION_ERROR_MESSAGES,
   type SessionEndedByRole,
 } from '../constants/sessions.constants.js';
-import { SessionDtoMapper } from '../mappers/session.dto-mapper.js';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
@@ -164,12 +162,6 @@ export class SessionsService {
 
   async getActiveSessionByStudent(studentId: string): Promise<SessionModel | null> {
     return this.sessionsRepository.findActiveByStudent(studentId);
-  }
-
-  async getSessionById(sessionId: string): Promise<SessionSummary | null> {
-    const session = await this.sessionsRepository.findById(sessionId);
-    if (!session) return null;
-    return SessionDtoMapper.toSummary(session);
   }
 
   async getSessionCount(): Promise<number> {
