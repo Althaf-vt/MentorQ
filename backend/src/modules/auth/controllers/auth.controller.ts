@@ -13,7 +13,7 @@ import {
 } from '../types/auth.type.js';
 import type { GoogleAuthRequest } from '../types/auth.type.js';
 import { AUTH_CONFIG } from '../constants/auth.constants.js';
-import { USER_ROLES } from '../../users/constants/users.constants.js';
+import { USER_ROLES } from '../../../common/constants/roles.constants.js';
 import type { AuthenticatedRequest } from '../../../common/types/authenticated-request.type.js';
 
 export class GoogleAuthGuardWithState extends AuthGuard('google') {
