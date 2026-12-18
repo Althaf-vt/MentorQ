@@ -14,6 +14,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { PlatformSettingsModule } from './modules/platform-settings/platform-settings.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
     ChatModule,
     NotificationsModule,
     ReviewsModule,
+    PlatformSettingsModule,
     AdminModule,
   ],
   controllers: [AppController],

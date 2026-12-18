@@ -10,12 +10,8 @@ import { AdminAuthService } from './services/admin-auth.service.js';
 import { AdminAuthController } from './controllers/admin-auth.controller.js';
 import { AdminJwtStrategy } from './strategies/admin-jwt.strategy.js';
 import { AuthModule } from '../auth/auth.module.js';
-import { PlatformSettings, PlatformSettingsSchema } from './schemas/settings.schema.js';
-import { PlatformSettingsRepository } from './repositories/platform-settings.repository.js';
-import { PLATFORM_SETTINGS_REPOSITORY } from './repositories/platform-settings.repository.interface.js';
-import { SettingsSeederService } from './services/settings-seeder.service.js';
-import { SettingsService } from './services/settings.service.js';
 import { SettingsController } from './controllers/settings.controller.js';
+import { PlatformSettingsModule } from '../platform-settings/platform-settings.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { TicketsModule } from '../tickets/tickets.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
@@ -26,10 +22,7 @@ import { MetricsController } from './controllers/metrics.controller.js';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([
-      { name: Admin.name, schema: AdminSchema },
-      { name: PlatformSettings.name, schema: PlatformSettingsSchema },
-    ]),
+    MongooseModule.forFeature([{ name: Admin.name, schema: AdminSchema }]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -38,6 +31,7 @@ import { MetricsController } from './controllers/metrics.controller.js';
       }),
     }),
     AuthModule,
+    PlatformSettingsModule,
     UsersModule,
     TicketsModule,
     SessionsModule,
@@ -48,17 +42,11 @@ import { MetricsController } from './controllers/metrics.controller.js';
       provide: ADMIN_REPOSITORY,
       useClass: AdminRepository,
     },
-    {
-      provide: PLATFORM_SETTINGS_REPOSITORY,
-      useClass: PlatformSettingsRepository,
-    },
-    AdminSeederService, 
-    AdminAuthService, 
+    AdminSeederService,
+    AdminAuthService,
     AdminJwtStrategy,
-    SettingsSeederService, 
-    SettingsService, 
-    AdminUsersService, 
-    MetricsService
+    AdminUsersService,
+    MetricsService,
   ],
   exports: [AdminAuthService],
 })
