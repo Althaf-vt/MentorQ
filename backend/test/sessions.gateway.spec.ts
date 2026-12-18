@@ -7,6 +7,7 @@ import type { TicketsService } from '../src/modules/tickets/services/tickets.ser
 import type { UsersService } from '../src/modules/users/services/users.service.js';
 import { AppException, ErrorCode } from '../src/common/exceptions/app.exception.js';
 import { USER_ROLES } from '../src/common/constants/roles.constants.js';
+import type { WebRtcSignal } from '../src/modules/sessions/types/webrtc-signal.type.js';
 
 const STUDENT_ID = 'student-1';
 const MENTOR_ID = 'mentor-1';
@@ -227,6 +228,131 @@ describe('SessionsGateway socket authorization', () => {
       expect(ticketsService.assertCanJoinTicketRoom).not.toHaveBeenCalled();
       expect(result).toEqual({ event: 'joinedTicket', data: null });
     });
+  });
+
+  describe('webrtc_signal', () => {
+    const signals: WebRtcSignal[] = [
+      {
+        type: 'offer',
+        sdp: { type: 'offer', sdp: 'offer-sdp' },
+      },
+      {
+        type: 'answer',
+        sdp: { type: 'answer', sdp: 'answer-sdp' },
+      },
+      {
+        type: 'candidate',
+        candidate: { candidate: 'candidate:1', sdpMid: '0', sdpMLineIndex: 0 },
+      },
+    ];
+
+    it.each(signals)(
+      'relays $type signals to the session room with the authenticated sender id',
+      async (data) => {
+        const { socket, roomEmit } = makeSocket();
+        socket.data.user = activeStudent;
+        sessionsService.assertParticipant.mockResolvedValue({ id: SESSION_ID });
+
+        await gateway.handleWebRtcSignal(socket as unknown as Socket, {
+          sessionId: SESSION_ID,
+          data,
+        });
+
+        expect(sessionsService.assertParticipant).toHaveBeenCalledWith(
+          SESSION_ID,
+          STUDENT_ID,
+        );
+        expect(socket.to).toHaveBeenCalledWith(`session_${SESSION_ID}`);
+        expect(socket.to).not.toHaveBeenCalledWith(`ticket_${TICKET_ID}`);
+        expect(roomEmit).toHaveBeenCalledWith('webrtc_signal', {
+          senderId: STUDENT_ID,
+          data,
+        });
+      },
+    );
+
+    it('rejects signals from non-participants without relaying', async () => {
+      const { socket, roomEmit } = makeSocket();
+      socket.data.user = activeMentor;
+      sessionsService.assertParticipant.mockRejectedValue(
+        new AppException(ErrorCode.FORBIDDEN, 'Forbidden'),
+      );
+
+      await expect(
+        gateway.handleWebRtcSignal(socket as unknown as Socket, {
+          sessionId: SESSION_ID,
+          data: signals[0],
+        }),
+      ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+
+      expect(sessionsService.assertParticipant).toHaveBeenCalledWith(
+        SESSION_ID,
+        MENTOR_ID,
+      );
+      expect(socket.to).not.toHaveBeenCalled();
+      expect(roomEmit).not.toHaveBeenCalled();
+    });
+
+    it('disconnects unauthenticated sockets before validating or relaying signals', async () => {
+      const { socket, roomEmit } = makeSocket();
+
+      await gateway.handleWebRtcSignal(socket as unknown as Socket, {
+        sessionId: SESSION_ID,
+        data: signals[0],
+      });
+
+      expect(socket.disconnect).toHaveBeenCalledWith(true);
+      expect(sessionsService.assertParticipant).not.toHaveBeenCalled();
+      expect(socket.to).not.toHaveBeenCalled();
+      expect(roomEmit).not.toHaveBeenCalled();
+    });
+
+    it('ignores malformed signal payloads', async () => {
+      const { socket, roomEmit } = makeSocket();
+      socket.data.user = activeStudent;
+
+      for (const payload of [
+        undefined,
+        {},
+        { sessionId: '', data: signals[0] },
+        { sessionId: SESSION_ID, data: { type: 'unknown' } },
+        { sessionId: SESSION_ID, data: { type: 'offer', sdp: null } },
+        { sessionId: SESSION_ID, data: { type: 'candidate', candidate: null } },
+      ]) {
+        await gateway.handleWebRtcSignal(
+          socket as unknown as Socket,
+          payload as never,
+        );
+      }
+
+      expect(sessionsService.assertParticipant).not.toHaveBeenCalled();
+      expect(socket.to).not.toHaveBeenCalled();
+      expect(roomEmit).not.toHaveBeenCalled();
+    });
+  });
+
+  it('does not expose the removed unpersisted socket sendMessage path', () => {
+    expect('handleSendMessage' in gateway).toBe(false);
+  });
+
+  it('broadcasts persisted message DTOs as receiveMessage to the session room', () => {
+    const emit = vi.fn();
+    const to = vi.fn().mockReturnValue({ emit });
+    gateway.server = { to } as unknown as Server;
+    const message = {
+      id: 'message-1',
+      sessionId: SESSION_ID,
+      senderId: STUDENT_ID,
+      messageText: 'Hello mentor',
+      sentAt: '2026-01-01T00:00:00.000Z',
+      readStatus: false,
+      clientMessageId: 'client-message-1',
+    };
+
+    gateway.emitNewMessage(SESSION_ID, message);
+
+    expect(to).toHaveBeenCalledWith(`session_${SESSION_ID}`);
+    expect(emit).toHaveBeenCalledWith('receiveMessage', message);
   });
 
   it('records an empty session when the last socket leaves the session room', async () => {

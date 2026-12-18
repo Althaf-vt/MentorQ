@@ -25,6 +25,15 @@ import type {
   SocketAuth,
   SocketUser,
 } from '../types/socket-auth.type.js';
+import type {
+  WebRtcSignalEvent,
+  WebRtcSignalPayload,
+} from '../types/webrtc-signal.type.js';
+import type { MessageResponseDto } from '../../chat/dto/message-response.dto.js';
+import {
+  SESSIONS_SOCKET_EVENTS,
+  WEBRTC_SIGNAL_TYPES,
+} from '../constants/sessions.constants.js';
 
 @WebSocketGateway({
   cors: {
@@ -204,33 +213,28 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
     return { event: 'left', data: sessionId };
   }
 
-  @SubscribeMessage('sendMessage')
-  handleSendMessage(
+  @SubscribeMessage(SESSIONS_SOCKET_EVENTS.WEBRTC_SIGNAL)
+  async handleWebRtcSignal(
     @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { sessionId: string; message: unknown },
+    @MessageBody() payload: WebRtcSignalPayload,
   ) {
-    if (payload?.sessionId && payload?.message) {
-      client.to(this.sessionRoom(payload.sessionId)).emit('receiveMessage', payload.message);
+    const auth = this.requireSocketAuth(client);
+    if (!auth || !this.isWebRtcSignalPayload(payload)) {
+      return;
     }
-    return { event: 'messageSent' };
-  }
 
-  @SubscribeMessage('webrtc_signal')
-  handleWebRtcSignal(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { sessionId?: string; ticketId?: string; data: unknown },
-  ) {
-    if (payload?.sessionId) {
-      client.to(this.sessionRoom(payload.sessionId)).emit('webrtc_signal', {
-        senderId: client.id,
-        data: payload.data,
-      });
-    } else if (payload?.ticketId) {
-      client.to(this.ticketRoom(payload.ticketId)).emit('webrtc_signal', {
-        senderId: client.id,
-        data: payload.data,
-      });
-    }
+    await this.sessionsService.assertParticipant(
+      payload.sessionId,
+      auth.user.id,
+    );
+
+    const signalEvent: WebRtcSignalEvent = {
+      senderId: auth.user.id,
+      data: payload.data,
+    };
+    client
+      .to(this.sessionRoom(payload.sessionId))
+      .emit(SESSIONS_SOCKET_EVENTS.WEBRTC_SIGNAL, signalEvent);
   }
 
   @SubscribeMessage('student_refused_session')
@@ -296,15 +300,11 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   // Method to emit chat message to session room
-  emitNewMessage(sessionId: string, message: unknown) {
+  emitNewMessage(sessionId: string, message: MessageResponseDto) {
     if (!this.server) return;
-    this.server.to(this.sessionRoom(sessionId)).emit('receiveMessage', message);
-  }
-
-  // Method to emit timer sync tick
-  emitTimerSync(sessionId: string, remainingSeconds: number, startedAt: Date) {
-    if (!this.server) return;
-    this.server.to(this.sessionRoom(sessionId)).emit('timer_sync', { remainingSeconds, startedAt });
+    this.server
+      .to(this.sessionRoom(sessionId))
+      .emit(SESSIONS_SOCKET_EVENTS.RECEIVE_MESSAGE, message);
   }
 
   // Method to emit session completion
@@ -336,6 +336,33 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
 
     return { user, actor };
+  }
+
+  private isWebRtcSignalPayload(payload: unknown): payload is WebRtcSignalPayload {
+    if (!this.isRecord(payload)) return false;
+    if (
+      typeof payload.sessionId !== 'string' ||
+      payload.sessionId.trim().length === 0
+    ) {
+      return false;
+    }
+    if (!this.isRecord(payload.data)) return false;
+
+    const signal = payload.data;
+    if (
+      signal.type === WEBRTC_SIGNAL_TYPES.OFFER ||
+      signal.type === WEBRTC_SIGNAL_TYPES.ANSWER
+    ) {
+      return this.isRecord(signal.sdp);
+    }
+    if (signal.type === WEBRTC_SIGNAL_TYPES.CANDIDATE) {
+      return this.isRecord(signal.candidate);
+    }
+    return false;
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
   }
 
   private toActor(user: SocketUser): ActorContext | null {

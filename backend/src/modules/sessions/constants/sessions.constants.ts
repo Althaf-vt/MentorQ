@@ -22,3 +22,14 @@ export const SESSION_ERROR_MESSAGES = {
   NOT_PARTICIPANT: 'You are not a participant in this session.',
   NOT_ACTIVE: 'Session is not active.',
 } as const;
+
+export const SESSIONS_SOCKET_EVENTS = {
+  RECEIVE_MESSAGE: 'receiveMessage',
+  WEBRTC_SIGNAL: 'webrtc_signal',
+} as const;
+
+export const WEBRTC_SIGNAL_TYPES = {
+  OFFER: 'offer',
+  ANSWER: 'answer',
+  CANDIDATE: 'candidate',
+} as const;
