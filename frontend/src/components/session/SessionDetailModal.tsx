@@ -1,10 +1,9 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import {
   Badge,
   Button,
   EmptyState,
   Modal,
-  Textarea,
   cardTiltHandlers,
 } from '@/design-system'
 
@@ -45,7 +44,12 @@ export interface SessionDetailModalProps {
   isOpen: boolean
   onClose: () => void
   session: SessionDetailData | null
-  onFeedback?: (sessionId: string, feedback: { rating: number; comment?: string }) => void
+  isFeedbackLoading?: boolean
+  isSessionError?: boolean
+  isFeedbackError?: boolean
+  showFeedback?: boolean
+  onRetrySession?: () => void
+  onRetryFeedback?: () => void
 }
 
 const detailTime = new Intl.DateTimeFormat('en-IN', {
@@ -56,39 +60,31 @@ const detailTime = new Intl.DateTimeFormat('en-IN', {
 interface DetailContentProps {
   session: SessionDetailData
   onClose: () => void
-  onFeedback?: (sessionId: string, feedback: { rating: number; comment?: string }) => void
+  isFeedbackLoading?: boolean
+  isSessionError?: boolean
+  isFeedbackError?: boolean
+  showFeedback?: boolean
+  onRetrySession?: () => void
+  onRetryFeedback?: () => void
 }
 
 const SessionDetailContent: React.FC<DetailContentProps> = ({
   session,
   onClose,
-  onFeedback,
+  isFeedbackLoading = false,
+  isSessionError = false,
+  isFeedbackError = false,
+  showFeedback = true,
+  onRetrySession,
+  onRetryFeedback,
 }) => {
-  const feedbackTrigger = useRef<HTMLButtonElement>(null)
-  const [editing, setEditing] = useState(false)
   const [expandedNote, setExpandedNote] = useState(false)
-  const [rating, setRating] = useState(session.feedback?.rating ?? 0)
-  const [comment, setComment] = useState(session.feedback?.comment ?? '')
-  const [feedbackMessage, setFeedbackMessage] = useState('')
 
   const endedDate = (() => {
     if (!session.endedAt) return new Date()
     const d = new Date(session.endedAt)
     return isNaN(d.getTime()) ? new Date() : d
   })()
-
-  const stopEditing = () => {
-    setEditing(false)
-    requestAnimationFrame(() => feedbackTrigger.current?.focus())
-  }
-
-  const saveFeedback = (event: React.FormEvent) => {
-    event.preventDefault()
-    if (!rating) return
-    onFeedback?.(session.id, { rating, comment: comment.trim() })
-    setFeedbackMessage('Feedback saved.')
-    stopEditing()
-  }
 
   return (
     <>
@@ -114,6 +110,19 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
         }
         actions={<Button onClick={onClose}>Done</Button>}
       >
+        {/* Session load failure banner */}
+        {isSessionError && (
+          <div className="session-error-banner" role="alert">
+            <h3>Couldn’t load session details</h3>
+            <p>Showing ticket information only. Try again to load the archived session.</p>
+            {onRetrySession && (
+              <Button variant="secondary" onClick={onRetrySession}>
+                Try again
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Outcome banner */}
         {session.outcome && (
           <div className="session-outcome">
@@ -228,71 +237,39 @@ const SessionDetailContent: React.FC<DetailContentProps> = ({
           )}
         </section>
 
-        {/* Feedback section */}
-        <section className="session-feedback" aria-labelledby="feedback-title">
-          <h3 id="feedback-title">Feedback</h3>
-          {!editing && session.feedback && (
-            <div className="session-saved-feedback">
-              <strong>{session.feedback.rating} / 5</strong>
-              {session.feedback.comment && <p>{session.feedback.comment}</p>}
-            </div>
-          )}
-          {!editing ? (
-            <Button
-              ref={feedbackTrigger}
-              onClick={() => {
-                setRating(session.feedback?.rating ?? 0)
-                setComment(session.feedback?.comment ?? '')
-                setEditing(true)
-                setFeedbackMessage('')
-              }}
-            >
-              {session.feedback ? 'Edit feedback' : 'Leave feedback'}{' '}
-              <span aria-hidden="true">&rarr;</span>
-            </Button>
-          ) : (
-            <form className="session-feedback-form" onSubmit={saveFeedback}>
-              <fieldset>
-                <legend>How helpful was this session?</legend>
-                <div className="session-rating">
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <label key={value}>
-                      <input
-                        type="radio"
-                        name="session-rating"
-                        checked={rating === value}
-                        required
-                        autoFocus={rating === value || (!rating && value === 1)}
-                        onChange={() => setRating(value)}
-                        aria-label={`${value} out of 5`}
-                      />
-                      <span aria-hidden="true">{value}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <Textarea
-                id="session-comment"
-                label="Comment (optional)"
-                className="mqds-overlay-composer"
-                maxLength={500}
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-              />
-              <div className="session-feedback-actions">
-                <Button variant="secondary" onClick={stopEditing}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={!rating}>
-                  Save feedback <span aria-hidden="true">&rarr;</span>
-                </Button>
+        {/* Feedback section (read-only history) */}
+        {showFeedback && (
+          <section className="session-feedback" aria-labelledby="feedback-title">
+            <h3 id="feedback-title">Feedback</h3>
+            {isFeedbackLoading ? (
+              <p className="session-feedback-empty" role="status">
+                Loading feedback…
+              </p>
+            ) : isFeedbackError ? (
+              <div className="session-error-banner" role="alert">
+                <p>Couldn’t load feedback.</p>
+                {onRetryFeedback && (
+                  <Button variant="secondary" onClick={onRetryFeedback}>
+                    Try again
+                  </Button>
+                )}
               </div>
-            </form>
-          )}
-          <div className="session-feedback-status" role="status">
-            {feedbackMessage}
-          </div>
-        </section>
+            ) : session.feedback ? (
+              <div className="session-saved-feedback">
+                <strong>{session.feedback.rating} / 5</strong>
+                {session.feedback.comment && <p>{session.feedback.comment}</p>}
+              </div>
+            ) : isSessionError ? (
+              <p className="session-feedback-empty">
+                Feedback unavailable until the session details load.
+              </p>
+            ) : (
+              <p className="session-feedback-empty">
+                No feedback submitted for this session.
+              </p>
+            )}
+          </section>
+        )}
       </Modal>
     </>
   )
@@ -302,7 +279,12 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
   isOpen,
   onClose,
   session,
-  onFeedback,
+  isFeedbackLoading = false,
+  isSessionError = false,
+  isFeedbackError = false,
+  showFeedback = true,
+  onRetrySession,
+  onRetryFeedback,
 }) => {
   if (!isOpen || !session) return null
 
@@ -311,7 +293,12 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
       key={session.id}
       session={session}
       onClose={onClose}
-      onFeedback={onFeedback}
+      isFeedbackLoading={isFeedbackLoading}
+      isSessionError={isSessionError}
+      isFeedbackError={isFeedbackError}
+      showFeedback={showFeedback}
+      onRetrySession={onRetrySession}
+      onRetryFeedback={onRetryFeedback}
     />
   )
 }
