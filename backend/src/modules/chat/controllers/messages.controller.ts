@@ -29,8 +29,14 @@ export class MessagesController {
   }
 
   @Get('session/:sessionId')
-  async getSessionMessages(@Param('sessionId') sessionId: string): Promise<MessageResponseDto[]> {
-    const messages = await this.messagesService.getSessionMessages(sessionId);
+  async getSessionMessages(
+    @Param('sessionId') sessionId: string,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<MessageResponseDto[]> {
+    const messages = await this.messagesService.getSessionMessages(
+      sessionId,
+      req.user.id,
+    );
     return MessageDtoMapper.toResponseDtoList(messages);
   }
 
