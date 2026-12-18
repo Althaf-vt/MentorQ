@@ -27,6 +27,26 @@ export class TicketPolicy {
       return;
     }
 
+    if (action === TICKET_ACTIONS.JOIN_ROOM) {
+      const isOwningStudent =
+        actor.role === USER_ROLES.STUDENT && ticket.studentId === actor.id;
+      const isAssignedMentor =
+        actor.role === USER_ROLES.MENTOR && ticket.mentorId === actor.id;
+
+      if (
+        actor.role === USER_ROLES.ADMIN ||
+        isOwningStudent ||
+        isAssignedMentor
+      ) {
+        return;
+      }
+
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        TICKET_ERROR_MESSAGES.FORBIDDEN_ROOM,
+      );
+    }
+
     if (action === TICKET_ACTIONS.VIEW) {
       const isOwningStudent =
         actor.role === USER_ROLES.STUDENT && ticket.studentId === actor.id;

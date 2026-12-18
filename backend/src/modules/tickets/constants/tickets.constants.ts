@@ -15,6 +15,7 @@ export const TICKET_ACTIONS = {
   CLAIM: 'CLAIM',
   START: 'START',
   RESOLVE: 'RESOLVE',
+  JOIN_ROOM: 'JOIN_ROOM',
 } as const;
 
 export type TicketAction = (typeof TICKET_ACTIONS)[keyof typeof TICKET_ACTIONS];
@@ -56,6 +57,7 @@ export const TICKET_ERROR_MESSAGES = {
   MENTOR_ROLE_REQUIRED: 'Mentor role required',
   ASSIGNED_TO_ANOTHER_MENTOR: 'Ticket is assigned to another mentor',
   NOT_ASSIGNED_MENTOR: 'You are not the mentor for this ticket',
+  FORBIDDEN_ROOM: 'You cannot join the room for this ticket',
   INVALID_TRANSITION: 'Invalid ticket status transition',
   ALREADY_CLAIMED: 'Ticket was already claimed',
 } as const;

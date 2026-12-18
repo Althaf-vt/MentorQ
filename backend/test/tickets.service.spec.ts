@@ -127,6 +127,38 @@ describe('TicketsService authorization and state machine', () => {
     });
   });
 
+  it('restricts ticket-room access to the owner, assigned mentor, and admins', async () => {
+    repository.findById.mockResolvedValue(
+      makeTicket({ status: TICKET_STATUS.PENDING }),
+    );
+
+    await expect(
+      service.assertCanJoinTicketRoom('ticket-1', student),
+    ).resolves.toMatchObject({ id: 'ticket-1' });
+    await expect(
+      service.assertCanJoinTicketRoom('ticket-1', admin),
+    ).resolves.toMatchObject({ id: 'ticket-1' });
+    await expect(
+      service.assertCanJoinTicketRoom('ticket-1', mentor),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: TICKET_ERROR_MESSAGES.FORBIDDEN_ROOM,
+    });
+
+    repository.findById.mockResolvedValue(
+      makeTicket({
+        status: TICKET_STATUS.ACTIVE,
+        mentorId: mentor.id,
+      }),
+    );
+    await expect(
+      service.assertCanJoinTicketRoom('ticket-1', mentor),
+    ).resolves.toMatchObject({ id: 'ticket-1' });
+    await expect(
+      service.assertCanJoinTicketRoom('ticket-1', otherMentor),
+    ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+  });
+
   it('returns ticket not found for missing ticket ids', async () => {
     repository.findById.mockResolvedValue(null);
 

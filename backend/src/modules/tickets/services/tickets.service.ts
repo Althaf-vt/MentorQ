@@ -55,6 +55,15 @@ export class TicketsService {
     return ticket;
   }
 
+  async assertCanJoinTicketRoom(
+    id: string,
+    actor: ActorContext,
+  ): Promise<TicketModel> {
+    const ticket = await this.findTicketOrThrow(id);
+    TicketPolicy.assertCanActOnTicket(actor, ticket, TICKET_ACTIONS.JOIN_ROOM);
+    return ticket;
+  }
+
   async prepareTicketForSessionStart(
     id: string,
     actor: ActorContext,
