@@ -1,18 +1,17 @@
 import { baseApi } from './baseApi'
-import type { Review } from '@/types/operational.types'
+import type { CreateReviewRequest, Review } from '@/types/operational.types'
 
 export const reviewApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    createReview: builder.mutation<
-      Review,
-      { sessionId: string; rating: number; feedbackText: string }
-    >({
+    createReview: builder.mutation<Review, CreateReviewRequest>({
       query: (body) => ({
         url: '/reviews',
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['Review'],
+      // Refresh directory entries so mentor cards pick up updated ratings; the backend
+      // review listener recomputes ratingAvg asynchronously, and polling reconciles races.
+      invalidatesTags: ['Review', 'Directory'],
     }),
 
     getMentorReviews: builder.query<Review[], string>({

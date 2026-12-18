@@ -114,3 +114,9 @@ export interface Review {
   createdAt?: string
   updatedAt?: string
 }
+
+export interface CreateReviewRequest {
+  sessionId: string
+  rating: number
+  feedbackText?: string
+}
