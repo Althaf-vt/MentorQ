@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { UsersService } from '../src/modules/users/services/users.service.js';
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { IUsersRepository } from '../src/modules/users/repositories/users.repository.interface.js';
 import type { AvatarStorageService } from '../src/modules/users/services/avatar-storage.service.js';
 import type { MentorProfilesService } from '../src/modules/mentor-profiles/services/mentor-profiles.service.js';
@@ -9,6 +10,10 @@ import { ErrorCode } from '../src/common/exceptions/app.exception.js';
 import { USER_ROLES } from '../src/common/constants/roles.constants.js';
 import { USER_STATUS } from '../src/common/constants/user-status.constants.js';
 import { USER_ERROR_MESSAGES } from '../src/modules/users/constants/users.constants.js';
+import {
+  USER_EVENTS,
+  UserStatusChangedEvent,
+} from '../src/modules/users/events/user.events.js';
 
 function makeUser(overrides: Partial<UserModel> = {}): UserModel {
   return {
@@ -67,6 +72,7 @@ describe('UsersService favorites', () => {
     findMentors: vi.fn(),
   };
   const mentorProfilesService = { findByUserIds: vi.fn() };
+  const eventEmitter = { emit: vi.fn() };
   let service: UsersService;
 
   beforeEach(() => {
@@ -75,6 +81,7 @@ describe('UsersService favorites', () => {
       repository as unknown as IUsersRepository,
       { deleteAvatarFile: vi.fn() } as unknown as AvatarStorageService,
       mentorProfilesService as unknown as MentorProfilesService,
+      eventEmitter as unknown as EventEmitter2,
     );
   });
 
@@ -200,5 +207,25 @@ describe('UsersService favorites', () => {
       code: ErrorCode.USER_NOT_FOUND,
       message: USER_ERROR_MESSAGES.MENTOR_NOT_FOUND,
     });
+  });
+
+  it('emits a status-changed event after status updates', async () => {
+    repository.updateStatus.mockResolvedValue(
+      makeUser({ status: USER_STATUS.SUSPENDED }),
+    );
+
+    const result = await service.updateUserStatus(
+      'user-1',
+      USER_STATUS.SUSPENDED,
+    );
+
+    expect(result.status).toBe(USER_STATUS.SUSPENDED);
+    expect(eventEmitter.emit).toHaveBeenCalledWith(
+      USER_EVENTS.STATUS_CHANGED,
+      expect.any(UserStatusChangedEvent),
+    );
+    const event = eventEmitter.emit.mock.calls[0][1] as UserStatusChangedEvent;
+    expect(event.userId).toBe('user-1');
+    expect(event.status).toBe(USER_STATUS.SUSPENDED);
   });
 });

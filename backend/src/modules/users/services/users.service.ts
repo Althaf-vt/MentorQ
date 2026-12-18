@@ -1,4 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppException, ErrorCode } from '../../../common/exceptions/app.exception.js';
 import {
   USERS_REPOSITORY,
@@ -24,6 +25,10 @@ import {
   USER_POPULATE_FIELDS,
   type UserStatusType,
 } from '../constants/users.constants.js';
+import {
+  USER_EVENTS,
+  UserStatusChangedEvent,
+} from '../events/user.events.js';
 
 @Injectable()
 export class UsersService {
@@ -32,6 +37,7 @@ export class UsersService {
     private readonly usersRepository: IUsersRepository,
     private readonly avatarStorageService: AvatarStorageService,
     private readonly mentorProfilesService: MentorProfilesService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async createUser(data: CreateUserInput): Promise<UserModel> {
@@ -187,6 +193,11 @@ export class UsersService {
     if (!user) {
       throw new AppException(ErrorCode.USER_NOT_FOUND, USER_ERROR_MESSAGES.NOT_FOUND);
     }
+
+    this.eventEmitter.emit(
+      USER_EVENTS.STATUS_CHANGED,
+      new UserStatusChangedEvent(user.id, user.status),
+    );
 
     return UserDtoMapper.toStatusResponseDto(user);
   }
