@@ -139,4 +139,42 @@ describe('MessagesController participant authorization', () => {
       STUDENT_ID,
     );
   });
+
+  it('sends messages with optional clientMessageId and returns camelCase fields', async () => {
+    const message: MessageModel = {
+      id: 'message-1',
+      sessionId: 'session-1',
+      senderId: STUDENT_ID,
+      messageText: 'Hello mentor',
+      sentAt: new Date('2026-01-01T00:00:00.000Z'),
+      readStatus: false,
+      clientMessageId: 'client-message-1',
+    };
+    messagesService.sendMessage.mockResolvedValue(message);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/chat/session/session-1')
+      .set('Authorization', `Bearer ${VALID_TOKEN}`)
+      .send({
+        message_text: 'Hello mentor',
+        clientMessageId: 'client-message-1',
+      })
+      .expect(201);
+
+    expect(messagesService.sendMessage).toHaveBeenCalledWith(
+      'session-1',
+      STUDENT_ID,
+      'Hello mentor',
+      'client-message-1',
+    );
+    expect(response.body).toEqual({
+      id: 'message-1',
+      sessionId: 'session-1',
+      senderId: STUDENT_ID,
+      messageText: 'Hello mentor',
+      sentAt: '2026-01-01T00:00:00.000Z',
+      readStatus: false,
+      clientMessageId: 'client-message-1',
+    });
+  });
 });

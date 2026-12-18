@@ -43,8 +43,8 @@ describe('MessagesService participant authorization', () => {
     );
   });
 
-  it('sends a message only after asserting session participation', async () => {
-    const message = makeMessage();
+  it('sends a persisted message DTO after asserting session participation', async () => {
+    const message = makeMessage({ clientMessageId: 'client-message-1' });
     sessionsService.assertParticipant.mockResolvedValue({ id: 'session-1' });
     messagesRepository.create.mockResolvedValue(message);
 
@@ -52,6 +52,7 @@ describe('MessagesService participant authorization', () => {
       'session-1',
       'student-1',
       'Hello mentor',
+      'client-message-1',
     );
 
     expect(result).toBe(message);
@@ -64,7 +65,9 @@ describe('MessagesService participant authorization', () => {
       senderId: 'student-1',
       messageText: 'Hello mentor',
       sentAt: expect.any(Date),
+      clientMessageId: 'client-message-1',
     });
+    expect(emitMock).toHaveBeenCalledTimes(1);
     expect(emitMock).toHaveBeenCalledWith(
       CHAT_EVENTS.MESSAGE_SENT,
       expect.any(ChatMessageSentEvent),
@@ -73,9 +76,19 @@ describe('MessagesService participant authorization', () => {
       CHAT_EVENTS.MESSAGE_SENT,
       expect.objectContaining({
         sessionId: 'session-1',
-        message,
+        message: expect.objectContaining({
+          id: 'message-1',
+          sessionId: 'session-1',
+          senderId: 'student-1',
+          messageText: 'Hello mentor',
+          sentAt: '2026-01-01T00:00:00.000Z',
+          readStatus: false,
+          clientMessageId: 'client-message-1',
+        }),
       }),
     );
+    const event = emitMock.mock.calls[0][1] as ChatMessageSentEvent;
+    expect(typeof event.message.sentAt).toBe('string');
   });
 
   it('rejects sending messages from non-participants', async () => {
@@ -94,6 +107,24 @@ describe('MessagesService participant authorization', () => {
     });
     expect(messagesRepository.create).not.toHaveBeenCalled();
     expect(emitMock).not.toHaveBeenCalled();
+  });
+
+  it('omits clientMessageId from the emitted DTO when not provided', async () => {
+    const message = makeMessage();
+    sessionsService.assertParticipant.mockResolvedValue({ id: 'session-1' });
+    messagesRepository.create.mockResolvedValue(message);
+
+    await service.sendMessage('session-1', 'student-1', 'Hello mentor');
+
+    expect(messagesRepository.create).toHaveBeenCalledWith({
+      sessionId: 'session-1',
+      senderId: 'student-1',
+      messageText: 'Hello mentor',
+      sentAt: expect.any(Date),
+      clientMessageId: undefined,
+    });
+    const event = emitMock.mock.calls[0][1] as ChatMessageSentEvent;
+    expect(event.message).not.toHaveProperty('clientMessageId');
   });
 
   it('lists messages only for session participants', async () => {

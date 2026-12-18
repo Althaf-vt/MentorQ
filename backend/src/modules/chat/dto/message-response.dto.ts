@@ -5,6 +5,7 @@ export interface MessageResponseDto {
   messageText: string;
   sentAt: string;
   readStatus: boolean;
+  clientMessageId?: string;
   createdAt?: string;
   updatedAt?: string;
 }

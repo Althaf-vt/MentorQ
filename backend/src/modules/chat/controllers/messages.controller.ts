@@ -24,6 +24,7 @@ export class MessagesController {
       sessionId,
       req.user.id,
       sendMessageDto.message_text,
+      sendMessageDto.clientMessageId,
     );
     return MessageDtoMapper.toResponseDto(message);
   }

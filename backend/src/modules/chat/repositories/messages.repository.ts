@@ -18,6 +18,7 @@ export class MessagesRepository implements IMessagesRepository {
       sender_id: Types.ObjectId.isValid(input.senderId) ? new Types.ObjectId(input.senderId) : input.senderId,
       message_text: input.messageText,
       sent_at: input.sentAt || new Date(),
+      client_message_id: input.clientMessageId ?? null,
     });
     const saved = await newMessage.save();
     return MessageSchemaMapper.toDomain(saved as MessageDocument);
