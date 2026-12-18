@@ -268,6 +268,7 @@ describe('SessionsGateway socket authorization', () => {
           senderId: STUDENT_ID,
           data,
         });
+        expect(roomEmit).toHaveBeenCalledTimes(1);
       },
     );
 
@@ -353,6 +354,7 @@ describe('SessionsGateway socket authorization', () => {
 
     expect(to).toHaveBeenCalledWith(`session_${SESSION_ID}`);
     expect(emit).toHaveBeenCalledWith('receiveMessage', message);
+    expect(emit).toHaveBeenCalledTimes(1);
   });
 
   it('records an empty session when the last socket leaves the session room', async () => {

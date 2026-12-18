@@ -25,5 +25,6 @@ describe('ChatEventsListener', () => {
     );
 
     expect(emitNewMessage).toHaveBeenCalledWith('session-1', message);
+    expect(emitNewMessage).toHaveBeenCalledTimes(1);
   });
 });
