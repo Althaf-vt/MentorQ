@@ -23,10 +23,12 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { GoogleStrategy } from './strategies/google.strategy.js';
 import { UserStatusListener } from './events/user-status.listener.js';
 import { AUTH_CONFIG } from './constants/auth.constants.js';
+import { PlatformSettingsModule } from '../platform-settings/platform-settings.module.js';
 
 @Module({
   imports: [
     UsersModule,
+    PlatformSettingsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     MongooseModule.forFeature([
       { name: Otp.name, schema: OtpSchema },

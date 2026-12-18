@@ -1,3 +1,5 @@
+import { USER_ROLES } from '../../../common/constants/roles.constants.js';
+
 const OTP_EXPIRY_MINUTES = 10;
 const OTP_LENGTH = 6;
 const PASSWORD_MIN_LENGTH = 6;
@@ -34,6 +36,11 @@ export const OTP_PURPOSES = {
 } as const;
 
 export type OtpPurpose = (typeof OTP_PURPOSES)[keyof typeof OTP_PURPOSES];
+
+export const SELF_REGISTERABLE_ROLES = [
+  USER_ROLES.STUDENT,
+  USER_ROLES.MENTOR,
+] as const;
 
 export const TOKEN_INTENTS = {
   PASSWORD_RESET: 'PASSWORD_RESET',
@@ -75,6 +82,7 @@ export const AUTH_VALIDATION_MESSAGES = {
   NEW_PASSWORD_REQUIRED: 'New password is required.',
   PASSWORD_REQUIRED: 'Password is required.',
   PASSWORD_TOO_SHORT: `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`,
+  ROLE_INVALID: 'Role must be either STUDENT or MENTOR.',
 } as const;
 
 export const AUTH_ERROR_MESSAGES = {
@@ -89,4 +97,6 @@ export const AUTH_ERROR_MESSAGES = {
   ACCOUNT_SUSPENDED: 'Account is suspended',
   INVALID_REFRESH_TOKEN: 'Invalid or expired refresh token',
   INVALID_OR_EXPIRED_RESET_TOKEN: 'Invalid or expired reset token',
+  STUDENT_REGISTRATION_DISABLED: 'Student registration is currently disabled.',
+  MENTOR_REGISTRATION_DISABLED: 'Mentor registration is currently disabled.',
 } as const;

@@ -1,7 +1,15 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+} from 'class-validator';
 import {
   AUTH_CONFIG,
   AUTH_VALIDATION_MESSAGES,
+  SELF_REGISTERABLE_ROLES,
 } from '../constants/auth.constants.js';
 
 export class RegisterDto {
@@ -20,5 +28,8 @@ export class RegisterDto {
 
   @IsOptional()
   @IsString()
+  @IsIn(SELF_REGISTERABLE_ROLES, {
+    message: AUTH_VALIDATION_MESSAGES.ROLE_INVALID,
+  })
   role?: string;
 }

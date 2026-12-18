@@ -32,6 +32,7 @@ import {
   AUTH_ERROR_MESSAGES,
   OTP_PURPOSES,
 } from '../constants/auth.constants.js';
+import { SettingsService } from '../../platform-settings/services/settings.service.js';
 
 @Injectable()
 export class AuthService {
@@ -41,9 +42,13 @@ export class AuthService {
     private readonly mailService: MailService,
     @Inject(OTP_REPOSITORY) private readonly otpRepository: IOtpRepository,
     private readonly refreshTokenService: RefreshTokenService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async register(userData: RegisterDto): Promise<AuthMessageResponseDto> {
+    const role = userData.role || USER_ROLES.STUDENT;
+    await this.assertRegistrationAllowed(role);
+
     const existingUser = await this.usersService.findByEmail(userData.email);
     if (existingUser) {
       throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS);
@@ -54,7 +59,7 @@ export class AuthService {
       full_name: userData.fullName,
       email: userData.email,
       password_hash: hashedPassword,
-      role: userData.role || USER_ROLES.STUDENT,
+      role,
       is_verified: false,
     });
 
@@ -178,18 +183,40 @@ export class AuthService {
     }
 
     if (!user) {
+      const role = expectedRole || USER_ROLES.STUDENT;
+      await this.assertRegistrationAllowed(role);
       user = await this.usersService.createUser({
         full_name: profile.displayName,
         email: profile.emails[0].value,
         password_hash: AUTH_CONFIG.OAUTH_PASSWORD_PLACEHOLDER,
         avatar_url: profile.photos?.[0]?.value,
-        role: expectedRole || USER_ROLES.STUDENT,
+        role,
         is_verified: true,
       });
     } else if (!user.is_verified) {
       user = await this.usersService.verifyUser(user.id || user._id);
     }
     return this.generateSession(user);
+  }
+
+  private async assertRegistrationAllowed(role: string): Promise<void> {
+    if (role !== USER_ROLES.STUDENT && role !== USER_ROLES.MENTOR) {
+      throw new AppException(ErrorCode.FORBIDDEN, AUTH_ERROR_MESSAGES.INVALID_ROLE);
+    }
+
+    const settings = await this.settingsService.getSettings();
+    if (role === USER_ROLES.STUDENT && !settings.allowStudentRegistration) {
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        AUTH_ERROR_MESSAGES.STUDENT_REGISTRATION_DISABLED,
+      );
+    }
+    if (role === USER_ROLES.MENTOR && !settings.allowMentorRegistration) {
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        AUTH_ERROR_MESSAGES.MENTOR_REGISTRATION_DISABLED,
+      );
+    }
   }
 
   async refreshSession(rawToken?: string): Promise<AuthSessionResult> {
