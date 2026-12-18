@@ -42,6 +42,13 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
+    logout: builder.mutation<{ message: string }, void>({
+      query: () => ({
+        url: '/auth/logout',
+        method: 'POST',
+      }),
+      invalidatesTags: ['User'],
+    }),
     getMe: builder.query<{ status: string; data: User }, void>({
       query: () => '/users/me',
       providesTags: ['User'],
@@ -89,6 +96,7 @@ export const {
   useRegisterMutation,
   useSendOtpMutation,
   useVerifyOtpMutation,
+  useLogoutMutation,
   useGetMeQuery,
   useUpdateMeMutation,
   useUploadAvatarMutation,
