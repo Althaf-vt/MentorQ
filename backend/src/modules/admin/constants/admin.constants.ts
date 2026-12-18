@@ -21,3 +21,7 @@ export const ADMIN_ERROR_MESSAGES = {
   ADMIN_NOT_FOUND: 'Admin not found',
   SETTINGS_NOT_FOUND: 'Platform settings not found',
 } as const;
+
+export const ADMIN_VALIDATION_MESSAGES = {
+  INVALID_USER_STATUS: 'Invalid user status',
+} as const;
