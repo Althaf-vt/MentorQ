@@ -32,8 +32,15 @@ export class ReviewsController {
   }
 
   @Get('session/:sessionId')
-  async getSessionReview(@Param('sessionId') sessionId: string): Promise<ReviewResponseDto | null> {
-    const review = await this.reviewsService.getSessionReview(sessionId);
+  @UseGuards(JwtAuthGuard)
+  async getSessionReview(
+    @Request() req: AuthenticatedRequest,
+    @Param('sessionId') sessionId: string,
+  ): Promise<ReviewResponseDto | null> {
+    const review = await this.reviewsService.getSessionReview(
+      sessionId,
+      req.user.id,
+    );
     return review ? ReviewDtoMapper.toResponseDto(review) : null;
   }
 }

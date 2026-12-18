@@ -11,7 +11,7 @@ import {
   REVIEW_EVENTS,
   ReviewCreatedEvent,
 } from '../events/review.events.js';
-import { SESSION_STATUS } from '../../sessions/constants/sessions.constants.js';
+import { SESSION_STATUS } from '../../../common/constants/session-status.constants.js';
 import { REVIEW_ERROR_MESSAGES } from '../constants/reviews.constants.js';
 
 @Injectable()
@@ -29,10 +29,10 @@ export class ReviewsService {
     rating: number,
     feedbackText?: string,
   ): Promise<ReviewModel> {
-    const session = await this.sessionsService.getSessionById(sessionId);
-    if (!session) {
-      throw new AppException(ErrorCode.SESSION_NOT_FOUND, REVIEW_ERROR_MESSAGES.SESSION_NOT_FOUND);
-    }
+    const session = await this.sessionsService.assertParticipant(
+      sessionId,
+      studentId,
+    );
 
     if (session.studentId !== studentId) {
       throw new AppException(ErrorCode.ONLY_STUDENT_CAN_REVIEW, REVIEW_ERROR_MESSAGES.ONLY_STUDENT_CAN_REVIEW);
@@ -76,7 +76,11 @@ export class ReviewsService {
     return this.reviewsRepository.findByMentor(mentorId);
   }
 
-  async getSessionReview(sessionId: string): Promise<ReviewModel | null> {
+  async getSessionReview(
+    sessionId: string,
+    userId: string,
+  ): Promise<ReviewModel | null> {
+    await this.sessionsService.assertParticipant(sessionId, userId);
     return this.reviewsRepository.findBySession(sessionId);
   }
 }
