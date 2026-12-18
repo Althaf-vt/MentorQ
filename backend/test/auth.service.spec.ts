@@ -7,6 +7,7 @@ import { AuthService } from '../src/modules/auth/services/auth.service.js';
 import { JwtStrategy } from '../src/modules/auth/strategies/jwt.strategy.js';
 import { ErrorCode } from '../src/common/exceptions/app.exception.js';
 import { USER_ROLES, TOKEN_ACTORS } from '../src/common/constants/roles.constants.js';
+import { TOKEN_TYPES } from '../src/common/constants/token.constants.js';
 import { USER_STATUS } from '../src/common/constants/user-status.constants.js';
 import type { UsersService } from '../src/modules/users/services/users.service.js';
 import type { MailService } from '../src/modules/auth/services/mail.service.js';
@@ -44,7 +45,7 @@ const configService = {
 describe('AuthService suspended-account enforcement', () => {
   const findByEmailMock = vi.fn();
   const findByIdOrNullMock = vi.fn();
-  const findValidOtpMock = vi.fn();
+  const findUnconsumedOtpMock = vi.fn();
   const markAsVerifiedMock = vi.fn();
   const issueRefreshTokenMock = vi.fn();
   const resolveTokenOwnerIdMock = vi.fn();
@@ -64,7 +65,7 @@ describe('AuthService suspended-account enforcement', () => {
       findByIdOrNull: findByIdOrNullMock,
     } as unknown as UsersService;
     const otpRepository = {
-      findValidOtp: findValidOtpMock,
+      findUnconsumedOtp: findUnconsumedOtpMock,
       markAsVerified: markAsVerifiedMock,
     } as unknown as IOtpRepository;
     const refreshTokenService = {
@@ -118,7 +119,7 @@ describe('AuthService suspended-account enforcement', () => {
   });
 
   it('rejects suspended users at OTP verification without consuming the OTP', async () => {
-    findValidOtpMock.mockResolvedValue({
+    findUnconsumedOtpMock.mockResolvedValue({
       id: 'otp-1',
       expiresAt: new Date(Date.now() + 60_000),
     });
@@ -219,6 +220,7 @@ describe('AuthService suspended-account enforcement', () => {
       verify: vi.fn().mockReturnValue({
         sub: 'user-1',
         actor: TOKEN_ACTORS.USER,
+        tokenType: TOKEN_TYPES.ACCESS,
       }),
     } as unknown as JwtService;
     const usersService = {
@@ -255,6 +257,7 @@ describe('JwtStrategy database status checks', () => {
     email: 'student@example.com',
     role: USER_ROLES.STUDENT,
     actor: TOKEN_ACTORS.USER,
+    tokenType: TOKEN_TYPES.ACCESS,
   };
 
   it('accepts active users', async () => {
@@ -294,5 +297,41 @@ describe('JwtStrategy database status checks', () => {
     await expect(strategy.validate(payload)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  it('rejects password-reset tokens used as access tokens', async () => {
+    await expect(
+      strategy.validate({
+        ...payload,
+        actor: undefined,
+        tokenType: TOKEN_TYPES.PASSWORD_RESET,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    const jwtService = {
+      verify: vi.fn().mockReturnValue({
+        sub: 'user-1',
+        email: 'student@example.com',
+        tokenType: TOKEN_TYPES.PASSWORD_RESET,
+        tokenVersion: 0,
+      }),
+    } as unknown as JwtService;
+    const isolated = new AuthService(
+      { findByIdOrNull: vi.fn().mockResolvedValue(makeUser()) } as unknown as UsersService,
+      jwtService,
+      {} as unknown as MailService,
+      {} as unknown as IOtpRepository,
+      {} as unknown as RefreshTokenService,
+    );
+
+    await expect(isolated.validateToken('reset-token')).resolves.toBeNull();
+  });
+
+  it('rejects access tokens whose token version is stale', async () => {
+    findByIdOrNullMock.mockResolvedValue(makeUser({ tokenVersion: 2 }));
+
+    await expect(
+      strategy.validate({ ...payload, tokenVersion: 1 }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

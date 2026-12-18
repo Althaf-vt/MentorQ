@@ -4,6 +4,8 @@ import { PassportModule } from '@nestjs/passport';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './services/auth.service.js';
+import { PasswordResetService } from './services/password-reset.service.js';
+import { PasswordResetTokenService } from './services/password-reset-token.service.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { UsersModule } from '../users/users.module.js';
 import { Otp, OtpSchema } from './schemas/otp.schema.js';
@@ -41,6 +43,8 @@ import { AUTH_CONFIG } from './constants/auth.constants.js';
   controllers: [AuthController],
   providers: [
     AuthService,
+    PasswordResetService,
+    PasswordResetTokenService,
     MailService,
     JwtStrategy,
     GoogleStrategy,

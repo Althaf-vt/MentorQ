@@ -4,12 +4,10 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { JwtTokenPayload } from '../types/auth.type.js';
 import { AuthenticatedUser } from '../../../common/types/authenticated-request.type.js';
-import {
-  TOKEN_ACTORS,
-  isUserRoleType,
-} from '../../../common/constants/roles.constants.js';
+import { isUserRoleType } from '../../../common/constants/roles.constants.js';
 import { UsersService } from '../../users/services/users.service.js';
 import { AccountStatusPolicy } from '../policies/account-status.policy.js';
+import { TokenValidityPolicy } from '../policies/token-validity.policy.js';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -25,7 +23,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtTokenPayload): Promise<AuthenticatedUser> {
-    if (payload.actor !== undefined && payload.actor !== TOKEN_ACTORS.USER) {
+    if (!TokenValidityPolicy.isUserAccessToken(payload)) {
       throw new UnauthorizedException();
     }
 
@@ -35,6 +33,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     AccountStatusPolicy.assertActive(user.status);
+
+    if (!TokenValidityPolicy.isVersionCurrent(payload.tokenVersion, user)) {
+      throw new UnauthorizedException();
+    }
 
     return { id: user.id, email: user.email, role: user.role };
   }

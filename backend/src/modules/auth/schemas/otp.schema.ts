@@ -1,5 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { OTP_PURPOSES } from '../constants/auth.constants.js';
+import type { OtpPurpose } from '../types/otp.type.js';
 
 export type OtpDocument = Otp & Document & { created_at?: Date; updated_at?: Date };
 
@@ -16,6 +18,14 @@ export class Otp {
 
   @Prop({ default: false })
   is_verified: boolean;
+
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(OTP_PURPOSES),
+    default: OTP_PURPOSES.EMAIL_VERIFY,
+  })
+  purpose: OtpPurpose;
 }
 
 export const OtpSchema = SchemaFactory.createForClass(Otp);

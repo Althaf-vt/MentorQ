@@ -1,15 +1,33 @@
-import { Controller, Post, Body, Get, UseGuards, Req, Res, ExecutionContext } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  UseGuards,
+  Req,
+  Res,
+  ExecutionContext,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../services/auth.service.js';
+import { PasswordResetService } from '../services/password-reset.service.js';
 import * as express from 'express';
 import { RegisterDto } from '../dto/register.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { SendOtpDto, VerifyOtpDto } from '../dto/otp.dto.js';
 import {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+  VerifyResetOtpDto,
+} from '../dto/password-reset.dto.js';
+import {
   AuthTokenResponseDto,
   AuthMessageResponseDto,
   AuthOtpVerifyResponseDto,
+  AuthPasswordResetTokenResponseDto,
 } from '../types/auth.type.js';
 import type { GoogleAuthRequest } from '../types/auth.type.js';
 import { AUTH_CONFIG } from '../constants/auth.constants.js';
@@ -28,6 +46,7 @@ export class GoogleAuthGuardWithState extends AuthGuard('google') {
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -77,6 +96,39 @@ export class AuthController {
     );
     this.setRefreshCookie(res, session.refreshToken);
     return session.tokenResponse;
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(
+    @Body() forgotPasswordDto: ForgotPasswordDto,
+  ): Promise<AuthMessageResponseDto> {
+    return this.passwordResetService.requestPasswordReset(forgotPasswordDto.email);
+  }
+
+  @Post('verify-reset-otp')
+  @HttpCode(HttpStatus.OK)
+  async verifyResetOtp(
+    @Body() verifyResetOtpDto: VerifyResetOtpDto,
+  ): Promise<AuthPasswordResetTokenResponseDto> {
+    return this.passwordResetService.verifyPasswordResetOtp(
+      verifyResetOtpDto.email,
+      verifyResetOtpDto.otp,
+    );
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body() resetPasswordDto: ResetPasswordDto,
+    @Res({ passthrough: true }) res: express.Response,
+  ): Promise<AuthMessageResponseDto> {
+    const result = await this.passwordResetService.resetPassword(
+      resetPasswordDto.resetToken,
+      resetPasswordDto.newPassword,
+    );
+    this.clearRefreshCookie(res);
+    return result;
   }
 
   @Post('logout')

@@ -1,6 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
 import { AppException, ErrorCode } from '../../../common/exceptions/app.exception.js';
 import { UsersService } from '../../users/services/users.service.js';
 import { UserModel } from '../../users/types/user.type.js';
@@ -14,15 +13,24 @@ import {
   AuthSessionResult,
   AuthOtpVerifyResult,
   GoogleOAuthProfile,
+  JwtTokenPayload,
 } from '../types/auth.type.js';
 import { RegisterDto } from '../dto/register.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
-import { USER_ROLES, TOKEN_ACTORS } from '../../../common/constants/roles.constants.js';
+import {
+  USER_ROLES,
+  TOKEN_ACTORS,
+} from '../../../common/constants/roles.constants.js';
+import { TOKEN_TYPES } from '../../../common/constants/token.constants.js';
 import { AccountStatusPolicy } from '../policies/account-status.policy.js';
+import { OtpPolicy } from '../policies/otp.policy.js';
+import { PasswordPolicy } from '../policies/password.policy.js';
+import { TokenValidityPolicy } from '../policies/token-validity.policy.js';
 import {
   AUTH_CONFIG,
   AUTH_MESSAGES,
   AUTH_ERROR_MESSAGES,
+  OTP_PURPOSES,
 } from '../constants/auth.constants.js';
 
 @Injectable()
@@ -41,7 +49,7 @@ export class AuthService {
       throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS, AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS);
     }
 
-    const hashedPassword = await bcrypt.hash(userData.password, AUTH_CONFIG.BCRYPT_SALT_ROUNDS);
+    const hashedPassword = await PasswordPolicy.hash(userData.password);
     const user = await this.usersService.createUser({
       full_name: userData.fullName,
       email: userData.email,
@@ -64,7 +72,7 @@ export class AuthService {
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    const isPasswordValid = await bcrypt.compare(credentials.password, user.password_hash);
+    const isPasswordValid = await PasswordPolicy.verify(credentials.password, user.password_hash);
     if (!isPasswordValid) {
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
@@ -82,10 +90,15 @@ export class AuthService {
   }
 
   async sendOtp(email: string): Promise<AuthMessageResponseDto> {
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + AUTH_CONFIG.OTP_EXPIRY_MS);
+    const otpCode = OtpPolicy.generateCode();
+    const expiresAt = OtpPolicy.buildExpiry();
 
-    await this.otpRepository.upsertOtp(email, otpCode, expiresAt);
+    await this.otpRepository.upsertOtp(
+      email,
+      otpCode,
+      expiresAt,
+      OTP_PURPOSES.EMAIL_VERIFY,
+    );
 
     await this.mailService.sendOtp(email, otpCode);
     return AuthDtoMapper.toMessageResponse(AUTH_MESSAGES.OTP_SENT);
@@ -96,10 +109,13 @@ export class AuthService {
     code: string,
     expectedRole?: string,
   ): Promise<AuthOtpVerifyResult> {
-    const otp = await this.otpRepository.findValidOtp(email, code);
-    if (!otp || (otp.expiresAt || otp.expires_at) < new Date()) {
-      throw new AppException(ErrorCode.INVALID_OR_EXPIRED_OTP, AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_OTP);
-    }
+    const otp = OtpPolicy.assertUsable(
+      await this.otpRepository.findUnconsumedOtp(
+        email,
+        code,
+        OTP_PURPOSES.EMAIL_VERIFY,
+      ),
+    );
 
     const user = await this.usersService.findByEmail(email);
     if (user) {
@@ -144,6 +160,8 @@ export class AuthService {
       email: user.email,
       role: user.role,
       actor: TOKEN_ACTORS.USER,
+      tokenType: TOKEN_TYPES.ACCESS,
+      tokenVersion: user.tokenVersion ?? 0,
     };
     return this.jwtService.sign(payload);
   }
@@ -223,12 +241,15 @@ export class AuthService {
 
   async validateToken(token: string): Promise<UserModel | null> {
     try {
-      const payload = this.jwtService.verify(token);
-      if (payload.actor !== undefined && payload.actor !== TOKEN_ACTORS.USER) {
+      const payload = this.jwtService.verify<JwtTokenPayload>(token);
+      if (!TokenValidityPolicy.isUserAccessToken(payload)) {
         return null;
       }
       const user = await this.usersService.findByIdOrNull(payload.sub);
       if (!user || !AccountStatusPolicy.isActive(user.status)) {
+        return null;
+      }
+      if (!TokenValidityPolicy.isVersionCurrent(payload.tokenVersion, user)) {
         return null;
       }
       return user;

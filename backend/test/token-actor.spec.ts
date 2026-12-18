@@ -8,6 +8,7 @@ import { AdminJwtStrategy } from '../src/modules/admin/strategies/admin-jwt.stra
 import { AuthService } from '../src/modules/auth/services/auth.service.js';
 import { AdminAuthService } from '../src/modules/admin/services/admin-auth.service.js';
 import { TOKEN_ACTORS, USER_ROLES } from '../src/common/constants/roles.constants.js';
+import { TOKEN_TYPES } from '../src/common/constants/token.constants.js';
 import { USER_STATUS } from '../src/common/constants/user-status.constants.js';
 import {
   AdminRole,
@@ -74,6 +75,7 @@ describe('JwtStrategy actor checks', () => {
       email: 'student@example.com',
       role: USER_ROLES.STUDENT,
       actor: TOKEN_ACTORS.USER,
+      tokenType: TOKEN_TYPES.ACCESS,
     });
 
     expect(result).toEqual({
@@ -83,14 +85,26 @@ describe('JwtStrategy actor checks', () => {
     });
   });
 
-  it('accepts legacy tokens without an actor claim', async () => {
+  it('accepts user tokens without an actor claim', async () => {
     const result = await strategy.validate({
       sub: 'user-1',
       email: 'student@example.com',
       role: USER_ROLES.STUDENT,
+      tokenType: TOKEN_TYPES.ACCESS,
     });
 
     expect(result.id).toBe('user-1');
+  });
+
+  it('rejects password-reset tokens', async () => {
+    await expect(
+      strategy.validate({
+        sub: 'user-1',
+        email: 'student@example.com',
+        role: USER_ROLES.STUDENT,
+        tokenType: TOKEN_TYPES.PASSWORD_RESET,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('rejects admin tokens', async () => {
@@ -208,6 +222,7 @@ describe('token issuer actor claims', () => {
         email: 'student@example.com',
         role: USER_ROLES.STUDENT,
         actor: TOKEN_ACTORS.USER,
+        tokenType: TOKEN_TYPES.ACCESS,
       }),
     );
   });

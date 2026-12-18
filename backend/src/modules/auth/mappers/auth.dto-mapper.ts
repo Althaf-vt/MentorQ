@@ -2,6 +2,7 @@ import { UserModel } from '../../users/types/user.type.js';
 import {
   AuthMessageResponseDto,
   AuthOtpVerifyResponseDto,
+  AuthPasswordResetTokenResponseDto,
   AuthSessionResult,
   AuthTokenResponseDto,
 } from '../types/auth.type.js';
@@ -50,6 +51,13 @@ export class AuthDtoMapper {
     message: string,
   ): AuthOtpVerifyResponseDto {
     return { message };
+  }
+
+  static toPasswordResetTokenResponse(
+    message: string,
+    resetToken: string,
+  ): AuthPasswordResetTokenResponseDto {
+    return { message, resetToken };
   }
 
   static toMessageResponse(

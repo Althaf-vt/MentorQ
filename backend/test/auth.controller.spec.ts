@@ -6,6 +6,9 @@ import type {
   AuthService,
 } from '../src/modules/auth/services/auth.service.js';
 import type {
+  PasswordResetService,
+} from '../src/modules/auth/services/password-reset.service.js';
+import type {
   GoogleAuthRequest,
 } from '../src/modules/auth/types/auth.type.js';
 import type { LoginDto } from '../src/modules/auth/dto/login.dto.js';
@@ -39,6 +42,9 @@ describe('AuthController refresh cookie plumbing', () => {
   const refreshSessionMock = vi.fn();
   const logoutMock = vi.fn();
   const validateGoogleUserMock = vi.fn();
+  const requestPasswordResetMock = vi.fn();
+  const verifyPasswordResetOtpMock = vi.fn();
+  const resetPasswordMock = vi.fn();
   let nodeEnv = 'development';
   const configGetMock = vi.fn((key: string) => {
     if (key === 'NODE_ENV') return nodeEnv;
@@ -57,10 +63,19 @@ describe('AuthController refresh cookie plumbing', () => {
       logout: logoutMock,
       validateGoogleUser: validateGoogleUserMock,
     } as unknown as AuthService;
+    const passwordResetService = {
+      requestPasswordReset: requestPasswordResetMock,
+      verifyPasswordResetOtp: verifyPasswordResetOtpMock,
+      resetPassword: resetPasswordMock,
+    } as unknown as PasswordResetService;
     const configService = {
       get: configGetMock,
     } as unknown as ConfigService;
-    controller = new AuthController(authService, configService);
+    controller = new AuthController(
+      authService,
+      passwordResetService,
+      configService,
+    );
   });
 
   it('sets an httpOnly refresh cookie on login without exposing it in the body', async () => {
@@ -183,6 +198,29 @@ describe('AuthController refresh cookie plumbing', () => {
       },
     );
     expect(result.message).toBe('Logged out successfully');
+  });
+
+  it('clears the refresh cookie after a password reset', async () => {
+    resetPasswordMock.mockResolvedValue({ message: 'Password reset successfully.' });
+    const res = makeResponse();
+
+    const result = await controller.resetPassword(
+      {
+        resetToken: 'reset-token',
+        newPassword: 'new-password',
+      },
+      res as unknown as Response,
+    );
+
+    expect(resetPasswordMock).toHaveBeenCalledWith(
+      'reset-token',
+      'new-password',
+    );
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      AUTH_CONFIG.REFRESH_TOKEN_COOKIE_NAME,
+      expect.objectContaining({ httpOnly: true }),
+    );
+    expect(result.message).toBe('Password reset successfully.');
   });
 
   it('sets the refresh cookie before redirecting the Google callback', async () => {
