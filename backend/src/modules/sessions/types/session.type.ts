@@ -1,3 +1,5 @@
+import type { SessionStatusType } from '../constants/sessions.constants.js';
+
 export interface CreateSessionInput {
   ticketId: string;
   mentorId: string;
@@ -22,7 +24,7 @@ export interface SessionModel {
   extendedMinutes: number;
   endedAt?: Date | null;
   actualDurationMinutes: number;
-  sessionStatus: string;
+  sessionStatus: SessionStatusType;
   resolutionNotes?: string | null;
   lastEmptyAt?: Date | null;
   createdAt?: Date;

@@ -1,3 +1,5 @@
+import type { SessionStatusType } from '../constants/sessions.constants.js';
+
 export interface SessionResponseDto {
   id: string;
   ticketId: string;
@@ -8,7 +10,7 @@ export interface SessionResponseDto {
   extendedMinutes: number;
   endedAt: Date | null;
   actualDurationMinutes: number;
-  sessionStatus: string;
+  sessionStatus: SessionStatusType;
   resolutionNotes: string | null;
   createdAt?: Date;
   updatedAt?: Date;
