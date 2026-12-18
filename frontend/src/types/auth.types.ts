@@ -1,5 +1,14 @@
 export type UserRole = 'STUDENT' | 'MENTOR' | 'ADMIN'
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED'
+export type AuthPortalRole = 'STUDENT' | 'MENTOR'
+export type AuthModalMode = 'student' | 'mentor' | 'register' | 'forgot-password'
+export type OtpVerificationMode = 'verify' | 'reset'
+
+export interface AuthOtpRequest {
+  email: string
+  mode: OtpVerificationMode
+  expectedRole?: AuthPortalRole
+}
 
 export interface SocialLinks {
   linkedin?: string
@@ -51,6 +60,56 @@ export interface AuthResponse {
   access_token: string
   user: User
 }
+
+export interface AuthMessageResponse {
+  message: string
+}
+
+export interface ForgotPasswordRequest {
+  email: string
+}
+
+export interface VerifyResetOtpRequest {
+  email: string
+  otp: string
+}
+
+export interface VerifyResetOtpResponse {
+  message: string
+  resetToken: string
+}
+
+export interface ResetPasswordRequest {
+  resetToken: string
+  newPassword: string
+}
+
+export interface AuthLoginCredentials {
+  email: string
+  password: string
+}
+
+export type AuthLoginResult =
+  | { ok: true; redirectTo: string }
+  | { ok: false; message: string; requiresVerification?: boolean }
+
+export type AuthActionResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string }
+
+export interface VerifyOtpRequest {
+  email: string
+  otp: string
+  expectedRole?: AuthPortalRole
+}
+
+export type VerifyOtpResult =
+  | { ok: true; redirectTo: string | null }
+  | { ok: false; message: string }
+
+export type VerifyResetOtpResult =
+  | { ok: true; message: string; resetToken: string }
+  | { ok: false; message: string }
 
 export interface ReauthExtraOptions {
   _retry?: boolean
