@@ -14,6 +14,8 @@ import type { MailService } from '../src/modules/auth/services/mail.service.js';
 import type { RefreshTokenService } from '../src/modules/auth/services/refresh-token.service.js';
 import type { IOtpRepository } from '../src/modules/auth/repositories/otp.repository.interface.js';
 import type { UserModel } from '../src/modules/users/types/user.type.js';
+import type { SettingsService } from '../src/modules/platform-settings/services/settings.service.js';
+import type { PlatformSettingsResponseDto } from '../src/modules/platform-settings/types/platform-settings.type.js';
 import {
   AUTH_ERROR_MESSAGES,
   AUTH_MESSAGES,
@@ -38,6 +40,19 @@ function makeUser(overrides: Partial<UserModel> = {}): UserModel {
   };
 }
 
+function makeSettings(
+  overrides: Partial<PlatformSettingsResponseDto> = {},
+): PlatformSettingsResponseDto {
+  return {
+    allowStudentRegistration: true,
+    allowMentorRegistration: true,
+    platformName: 'MentorQ',
+    platformDescription: 'Expert guidance for your journey',
+    logoUrl: '/logo.png',
+    ...overrides,
+  };
+}
+
 const configService = {
   getOrThrow: vi.fn().mockReturnValue('test-secret'),
 } as unknown as ConfigService;
@@ -51,6 +66,7 @@ describe('AuthService suspended-account enforcement', () => {
   const resolveTokenOwnerIdMock = vi.fn();
   const rotateRefreshTokenMock = vi.fn();
   const revokeAllRefreshTokensMock = vi.fn();
+  const getSettingsMock = vi.fn();
   const signMock = vi.fn().mockReturnValue('signed-token');
   let service: AuthService;
 
@@ -60,6 +76,7 @@ describe('AuthService suspended-account enforcement', () => {
       token: 'refresh-token-1',
       expiresAt: new Date(Date.now() + 60_000),
     });
+    getSettingsMock.mockResolvedValue(makeSettings());
     const usersService = {
       findByEmail: findByEmailMock,
       findByIdOrNull: findByIdOrNullMock,
@@ -80,6 +97,7 @@ describe('AuthService suspended-account enforcement', () => {
       {} as unknown as MailService,
       otpRepository,
       refreshTokenService,
+      { getSettings: getSettingsMock } as unknown as SettingsService,
     );
   });
 
@@ -234,9 +252,196 @@ describe('AuthService suspended-account enforcement', () => {
       {} as unknown as MailService,
       {} as unknown as IOtpRepository,
       {} as unknown as RefreshTokenService,
+      {} as unknown as SettingsService,
     );
 
     await expect(isolated.validateToken('token')).resolves.toBeNull();
+  });
+});
+
+describe('AuthService registration enforcement', () => {
+  const findByEmailMock = vi.fn();
+  const createUserMock = vi.fn();
+  const verifyUserMock = vi.fn();
+  const upsertOtpMock = vi.fn();
+  const sendOtpMock = vi.fn();
+  const getSettingsMock = vi.fn();
+  const signMock = vi.fn().mockReturnValue('signed-token');
+  let service: AuthService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSettingsMock.mockResolvedValue(makeSettings());
+    createUserMock.mockResolvedValue(
+      makeUser({
+        email: 'new@example.com',
+        isVerified: false,
+        is_verified: false,
+      }),
+    );
+    verifyUserMock.mockResolvedValue(makeUser());
+    const usersService = {
+      findByEmail: findByEmailMock,
+      createUser: createUserMock,
+      verifyUser: verifyUserMock,
+    } as unknown as UsersService;
+    const mailService = { sendOtp: sendOtpMock } as unknown as MailService;
+    const otpRepository = { upsertOtp: upsertOtpMock } as unknown as IOtpRepository;
+    const refreshTokenService = {
+      issueRefreshToken: vi.fn().mockResolvedValue({
+        token: 'refresh-token-1',
+        expiresAt: new Date(Date.now() + 60_000),
+      }),
+    } as unknown as RefreshTokenService;
+    service = new AuthService(
+      usersService,
+      { sign: signMock } as unknown as JwtService,
+      mailService,
+      otpRepository,
+      refreshTokenService,
+      { getSettings: getSettingsMock } as unknown as SettingsService,
+    );
+  });
+
+  const registerPayload = {
+    fullName: 'New User',
+    email: 'new@example.com',
+    password: 'Password1!',
+  };
+
+  it('blocks student registration when student registration is disabled', async () => {
+    getSettingsMock.mockResolvedValue(
+      makeSettings({ allowStudentRegistration: false }),
+    );
+
+    await expect(
+      service.register({ ...registerPayload, role: USER_ROLES.STUDENT }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: AUTH_ERROR_MESSAGES.STUDENT_REGISTRATION_DISABLED,
+    });
+    expect(findByEmailMock).not.toHaveBeenCalled();
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks mentor registration when mentor registration is disabled', async () => {
+    getSettingsMock.mockResolvedValue(
+      makeSettings({ allowMentorRegistration: false }),
+    );
+
+    await expect(
+      service.register({ ...registerPayload, role: USER_ROLES.MENTOR }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: AUTH_ERROR_MESSAGES.MENTOR_REGISTRATION_DISABLED,
+    });
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('defaults to student role and allows registration when enabled', async () => {
+    findByEmailMock.mockResolvedValue(null);
+
+    const result = await service.register(registerPayload);
+
+    expect(createUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: USER_ROLES.STUDENT,
+        is_verified: false,
+      }),
+    );
+    expect(result.email).toBe('new@example.com');
+  });
+
+  it('rejects non-self-registerable roles such as ADMIN', async () => {
+    await expect(
+      service.register({ ...registerPayload, role: USER_ROLES.ADMIN }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: AUTH_ERROR_MESSAGES.INVALID_ROLE,
+    });
+    expect(getSettingsMock).not.toHaveBeenCalled();
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks first-time Google signup when registration is disabled', async () => {
+    findByEmailMock.mockResolvedValue(null);
+    getSettingsMock.mockResolvedValue(
+      makeSettings({ allowStudentRegistration: false }),
+    );
+
+    await expect(
+      service.validateGoogleUser({
+        id: 'google-1',
+        displayName: 'New Student',
+        emails: [{ value: 'new@example.com' }],
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: AUTH_ERROR_MESSAGES.STUDENT_REGISTRATION_DISABLED,
+    });
+    expect(createUserMock).not.toHaveBeenCalled();
+    expect(signMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks first-time Google mentor signup when mentor registration is disabled', async () => {
+    findByEmailMock.mockResolvedValue(null);
+    getSettingsMock.mockResolvedValue(
+      makeSettings({ allowMentorRegistration: false }),
+    );
+
+    await expect(
+      service.validateGoogleUser(
+        {
+          id: 'google-1',
+          displayName: 'New Mentor',
+          emails: [{ value: 'new@example.com' }],
+        },
+        USER_ROLES.MENTOR,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: AUTH_ERROR_MESSAGES.MENTOR_REGISTRATION_DISABLED,
+    });
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects first-time Google signup with a non-self-registerable role', async () => {
+    findByEmailMock.mockResolvedValue(null);
+
+    await expect(
+      service.validateGoogleUser(
+        {
+          id: 'google-1',
+          displayName: 'New Admin',
+          emails: [{ value: 'new@example.com' }],
+        },
+        USER_ROLES.ADMIN,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      message: AUTH_ERROR_MESSAGES.INVALID_ROLE,
+    });
+    expect(getSettingsMock).not.toHaveBeenCalled();
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('does not block existing Google users when registration is disabled', async () => {
+    findByEmailMock.mockResolvedValue(makeUser());
+    getSettingsMock.mockResolvedValue(
+      makeSettings({
+        allowStudentRegistration: false,
+        allowMentorRegistration: false,
+      }),
+    );
+
+    const result = await service.validateGoogleUser({
+      id: 'google-1',
+      displayName: 'Test Student',
+      emails: [{ value: 'student@example.com' }],
+    });
+
+    expect(result.tokenResponse.access_token).toBe('signed-token');
+    expect(createUserMock).not.toHaveBeenCalled();
   });
 });
 
@@ -322,6 +527,7 @@ describe('JwtStrategy database status checks', () => {
       {} as unknown as MailService,
       {} as unknown as IOtpRepository,
       {} as unknown as RefreshTokenService,
+      {} as unknown as SettingsService,
     );
 
     await expect(isolated.validateToken('reset-token')).resolves.toBeNull();

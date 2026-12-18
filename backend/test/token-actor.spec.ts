@@ -20,6 +20,7 @@ import type { UsersService } from '../src/modules/users/services/users.service.j
 import type { MailService } from '../src/modules/auth/services/mail.service.js';
 import type { RefreshTokenService } from '../src/modules/auth/services/refresh-token.service.js';
 import type { IOtpRepository } from '../src/modules/auth/repositories/otp.repository.interface.js';
+import type { SettingsService } from '../src/modules/platform-settings/services/settings.service.js';
 import type { UserModel } from '../src/modules/users/types/user.type.js';
 
 const configService = {
@@ -208,6 +209,7 @@ describe('token issuer actor claims', () => {
           expiresAt: new Date(Date.now() + 60_000),
         }),
       } as unknown as RefreshTokenService,
+      {} as unknown as SettingsService,
     );
 
     const result = await service.login({
