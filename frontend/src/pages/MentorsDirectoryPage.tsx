@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Heart } from 'lucide-react'
 import {
   useGetMentorsDirectoryQuery,
@@ -18,25 +19,30 @@ import { FavoriteMentorStack } from '@/components/mentors/FavoriteMentorStack'
 import { TicketCreationModal } from '@/components/tickets/TicketCreationModal'
 import { getMentorPrintTheme } from '@/components/preview/MentorPrints'
 
+const MENTORS_ROUTE = '/mentors'
+const FAVORITES_ROUTE = '/mentors/favorites'
+
 export const MentorsDirectoryPage: React.FC = () => {
+  const location = useLocation()
+  const navigate = useNavigate()
   const { data: directoryResp, isLoading: isLoadingDirectory, isError: isDirectoryError, refetch: refetchDirectory } = useGetMentorsDirectoryQuery(undefined, { pollingInterval: 30000 })
 
   const { data: favoritesResp } = useGetFavoriteMentorsQuery()
-  const favoriteMentors = favoritesResp?.data || []
+  const favoriteMentors = useMemo(
+    () => favoritesResp?.data ?? [],
+    [favoritesResp?.data],
+  )
 
   const favoriteIdSet = useMemo(() => {
-    return new Set(
-      favoriteMentors
-        .map((m) => m.id || (m as { _id?: string })._id)
-        .filter((id): id is string => Boolean(id))
-    )
+    return new Set(favoriteMentors.map((m) => m.id))
   }, [favoriteMentors])
 
   const [addFavorite, { isLoading: isAdding }] = useAddFavoriteMentorMutation()
   const [removeFavorite, { isLoading: isRemoving }] = useRemoveFavoriteMentorMutation()
   const showToast = useToastStore((state) => state.showToast)
 
-  const [activeTab, setActiveTab] = useState<'ALL' | 'FAVORITES'>('ALL')
+  const activeTab =
+    location.pathname.replace(/\/+$/, '') === FAVORITES_ROUTE ? 'FAVORITES' : 'ALL'
   const [searchQuery, setSearchQuery] = useState('')
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
@@ -59,21 +65,15 @@ export const MentorsDirectoryPage: React.FC = () => {
   const query = searchQuery.trim().toLowerCase()
   const galleryMentors = useMemo(() => {
     return (directoryResp?.data ?? [])
-      .map((mentor, index) => {
-        const { _id, full_name, is_online } = mentor as {
-          _id?: string
-          full_name?: string
-          is_online?: boolean
-        }
-        const id = mentor.id || _id || 'mentor-' + index
+      .map((mentor) => {
         const profile = mentor.mentorProfile
         return {
-          id,
-          name: mentor.fullName || full_name || mentor.email || 'Mentor',
-          expertise: profile?.expertise_tags ?? [],
-          rating: profile?.rating_avg,
-          hours: profile?.operating_hours,
-          isOnline: mentor.isOnline ?? is_online ?? false,
+          id: mentor.id,
+          name: mentor.fullName || mentor.email || 'Mentor',
+          expertise: profile?.expertiseTags ?? [],
+          rating: profile?.ratingAvg,
+          hours: profile?.operatingHours,
+          isOnline: mentor.isOnline,
         }
       })
       .filter(({ name, expertise }) =>
@@ -99,14 +99,14 @@ export const MentorsDirectoryPage: React.FC = () => {
           <Button
             variant={activeTab === 'ALL' ? 'primary' : 'secondary'}
             aria-pressed={activeTab === 'ALL'}
-            onClick={() => setActiveTab('ALL')}
+            onClick={() => navigate(MENTORS_ROUTE)}
           >
             All Mentors
           </Button>
           <Button
             variant={activeTab === 'FAVORITES' ? 'primary' : 'secondary'}
             aria-pressed={activeTab === 'FAVORITES'}
-            onClick={() => setActiveTab('FAVORITES')}
+            onClick={() => navigate(FAVORITES_ROUTE)}
           >
             <Heart aria-hidden="true" className={activeTab === 'FAVORITES' ? 'fill-current' : undefined} />
             Favorites ({favoriteMentors.length})
@@ -121,7 +121,7 @@ export const MentorsDirectoryPage: React.FC = () => {
             favorites={favoriteMentors}
             onRemove={(id) => handleToggleFavorite(id, true)}
             onRequest={() => setIsCreateModalOpen(true)}
-            onBrowse={() => setActiveTab('ALL')}
+            onBrowse={() => navigate(MENTORS_ROUTE)}
             isRemoving={isRemoving}
           />
         </section>
@@ -160,6 +160,7 @@ export const MentorsDirectoryPage: React.FC = () => {
               mentors={galleryMentors}
               favorites={Array.from(favoriteIdSet)}
               favoritePending={isAdding || isRemoving}
+              actionLabel="Request in pool"
               onToggleFavorite={(mentor) => handleToggleFavorite(mentor.id, favoriteIdSet.has(mentor.id))}
               onRequestSession={() => setIsCreateModalOpen(true)}
             />

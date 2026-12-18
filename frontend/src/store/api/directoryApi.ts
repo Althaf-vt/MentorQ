@@ -1,30 +1,14 @@
 import { baseApi } from './baseApi'
-import type { User } from '@/types/auth.types'
+import type { MentorDirectoryEntry, User } from '@/types/auth.types'
 import { updateUser } from '../slices/authSlice'
-
-export interface DirectoryMentor extends User {
-  mentorProfile: {
-    _id: string
-    user_id: string
-    expertise_tags: string[]
-    daily_available_minutes: number
-    remaining_minutes_today: number
-    rating_avg: number
-    operating_hours: {
-      start: string
-      end: string
-      timezone: string
-    }
-  }
-}
 
 export const directoryApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getMentorsDirectory: builder.query<{ status: string; data: DirectoryMentor[] }, void>({
+    getMentorsDirectory: builder.query<{ status: string; data: MentorDirectoryEntry[] }, void>({
       query: () => '/users/mentors/directory',
       providesTags: ['Directory'],
     }),
-    getFavoriteMentors: builder.query<{ status: string; data: User[] }, void>({
+    getFavoriteMentors: builder.query<{ status: string; data: MentorDirectoryEntry[] }, void>({
       query: () => '/users/me/favorites',
       providesTags: ['FavoriteMentors'],
     }),

@@ -1,4 +1,10 @@
 export type UserRole = 'STUDENT' | 'MENTOR' | 'ADMIN'
+export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED'
+
+export interface SocialLinks {
+  linkedin?: string
+  github?: string
+}
 
 export interface User {
   id: string
@@ -9,10 +15,7 @@ export interface User {
   headline?: string
   bio?: string
   timezone?: string
-  socialLinks?: {
-    linkedin?: string
-    github?: string
-  }
+  socialLinks?: SocialLinks
   favoriteMentors?: string[]
   isOnline?: boolean
 }
@@ -50,36 +53,45 @@ export interface AuthResponse {
   user: User
 }
 
+export interface MentorOperatingHours {
+  start: string
+  end: string
+  timezone: string
+}
+
 export interface MentorProfile {
-  _id?: string
-  user_id: string
-  expertise_tags: string[]
-  daily_available_minutes: number
-  remaining_minutes_today: number
-  is_online: boolean
-  rating_avg: number
-  operating_hours: {
-    start: string
-    end: string
-    timezone: string
-  }
-  expertise?: string[]
-  hourly_rate?: number
-  bio?: string
-  max_session_duration?: number
-  daily_cap_minutes?: number
-  instant_queue_enabled?: boolean
-  allow_extensions?: boolean
-  enable_pre_chat?: boolean
+  id: string
+  userId: string
+  expertiseTags: string[]
+  dailyAvailableMinutes: number
+  remainingMinutesToday: number
+  isOnline: boolean
+  ratingAvg: number
+  operatingHours: MentorOperatingHours
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface MentorDirectoryEntry {
+  id: string
+  fullName: string
+  email: string
+  role: UserRole
+  status: UserStatus
+  isVerified: boolean
+  avatarUrl?: string
+  socialLinks?: SocialLinks
+  isOnline: boolean
+  mentorProfile: MentorProfile | null
 }
 
 export interface UpdateMentorProfileRequest {
-  isOnline?: boolean;
-  dailyAvailability?: number;
-  operatingHours?: {
-    startTime: string;
-    endTime: string;
-    timezone?: string;
-  };
-  expertiseTags?: string[];
+  isOnline?: boolean
+  dailyAvailability: number
+  operatingHours: {
+    startTime: string
+    endTime: string
+    timezone?: string
+  }
+  expertiseTags?: string[]
 }

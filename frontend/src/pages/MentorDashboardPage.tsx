@@ -31,7 +31,6 @@ import {
   type SessionDetailData,
 } from '@/components/session/SessionDetailModal'
 import type { Ticket } from '@/types/operational.types'
-import type { MentorProfile } from '@/types/auth.types'
 
 const historyTime = new Intl.DateTimeFormat('en-IN', {
   month: 'short',
@@ -41,12 +40,6 @@ const historyTime = new Intl.DateTimeFormat('en-IN', {
 })
 
 const HISTORY_PER_PAGE = 5
-
-type DashboardMentorProfile = MentorProfile & {
-  isOnline?: boolean
-  dailyAvailableMinutes?: number
-  operatingHours?: MentorProfile['operating_hours']
-}
 
 export const MentorDashboardPage: React.FC = () => {
   const navigate = useNavigate()
@@ -98,8 +91,8 @@ export const MentorDashboardPage: React.FC = () => {
   }, [refetchPool])
 
   const user = useAppSelector((state) => state.auth.user)
-  const profile = mentorProfileResp?.data as DashboardMentorProfile | undefined
-  const isOnline = profile?.isOnline ?? profile?.is_online ?? false
+  const profile = mentorProfileResp?.data
+  const isOnline = profile?.isOnline ?? false
   const mentorName = user?.fullName || ''
 
   // Filter tickets
@@ -150,11 +143,11 @@ export const MentorDashboardPage: React.FC = () => {
   const toggleAvailability = async () => {
     try {
       if (!profile) return
-      const hours = profile.operatingHours ?? profile.operating_hours
+      const hours = profile.operatingHours
 
       await updateProfile({
         isOnline: !isOnline,
-        dailyAvailability: profile.dailyAvailableMinutes ?? profile.daily_available_minutes ?? 60,
+        dailyAvailability: profile.dailyAvailableMinutes,
         operatingHours: {
           startTime: hours?.start || '09:00',
           endTime: hours?.end || '17:00',
@@ -162,8 +155,8 @@ export const MentorDashboardPage: React.FC = () => {
         },
       }).unwrap()
       refetchProfile()
-    } catch (err) {
-      console.error(err)
+    } catch {
+      showToast('Failed to update availability. Please try again.', 'error')
     }
   }
 
