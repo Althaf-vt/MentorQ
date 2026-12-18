@@ -9,9 +9,12 @@ export interface PlatformSettingsModel {
   updatedAt?: Date;
 }
 
-export interface UpdatePlatformSettingsInput {
+export interface UpdateRegistrationTogglesInput {
   allowStudentRegistration?: boolean;
   allowMentorRegistration?: boolean;
+}
+
+export interface UpdatePlatformBrandingInput {
   platformName?: string;
   platformDescription?: string;
   logoUrl?: string;
@@ -20,6 +23,17 @@ export interface UpdatePlatformSettingsInput {
 export interface PlatformSettingsResponseDto {
   allowStudentRegistration: boolean;
   allowMentorRegistration: boolean;
+  platformName: string;
+  platformDescription: string;
+  logoUrl: string;
+}
+
+export interface PlatformRegistrationAvailability {
+  allowStudentRegistration: boolean;
+  allowMentorRegistration: boolean;
+}
+
+export interface PlatformBrandingResponseDto {
   platformName: string;
   platformDescription: string;
   logoUrl: string;
