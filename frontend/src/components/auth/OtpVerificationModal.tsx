@@ -69,6 +69,7 @@ export interface OtpVerificationModalProps {
   email?: string;
   mode?: OtpVerificationMode;
   expectedRole?: AuthPortalRole;
+  platformName: string;
   isRequestingResetCode: boolean;
   isVerifyingResetCode: boolean;
   isResettingPassword: boolean;
@@ -108,6 +109,7 @@ export function OtpVerificationModal({
   email: initialEmail = '',
   mode = 'verify',
   expectedRole,
+  platformName,
   isRequestingResetCode,
   isVerifyingResetCode,
   isResettingPassword,
@@ -351,7 +353,7 @@ export function OtpVerificationModal({
           <>
             <p className="otp-success" role="status">
               {verifiedDestination
-                ? 'Your MentorQ account is verified and ready.'
+                ? `Your ${platformName} account is verified and ready.`
                 : mode === 'reset'
                   ? 'Your password has been reset. You can now log in with your new password.'
                   : 'Your verification code was confirmed. You may continue to login.'}

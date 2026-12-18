@@ -9,6 +9,8 @@ import {
   type GalleryMentor,
 } from '@/components/preview/MentorGallery';
 import { LandingSections } from '@/components/landing/LandingSections';
+import { BrandLogo } from '@/components/branding/BrandLogo';
+import { useGetPlatformBrandingQuery } from '@/store/api/settingsApi';
 import {
   useForgotPasswordMutation,
   useLoginMutation,
@@ -40,7 +42,11 @@ import type {
   VerifyResetOtpRequest,
   VerifyResetOtpResult,
 } from '@/types/auth.types';
-import mentorQLogo from '../assets/mentorq-logo.svg?inline';
+import mentorQLogo from '@/assets/mentorq-logo.svg?inline';
+
+const FALLBACK_PLATFORM_NAME = 'MentorQ';
+const FALLBACK_PLATFORM_DESCRIPTION =
+  'Live mentorship queues, calm focus rooms, and lasting study notes.';
 
 function resolveDashboardPath(role: UserRole): string {
   if (role === 'MENTOR') return '/mentor/dashboard';
@@ -92,6 +98,15 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
     useVerifyResetOtpMutation();
   const [resetPassword, { isLoading: isResettingPassword }] =
     useResetPasswordMutation();
+  const { data: brandingData } = useGetPlatformBrandingQuery();
+  const branding = {
+    platformName:
+      brandingData?.platformName?.trim() || FALLBACK_PLATFORM_NAME,
+    platformDescription:
+      brandingData?.platformDescription?.trim() ||
+      FALLBACK_PLATFORM_DESCRIPTION,
+    logoUrl: brandingData?.logoUrl?.trim() || '',
+  };
 
   useEffect(() => {
     const updateWordmark = () => {
@@ -317,15 +332,15 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
           className="wordmark"
           ref={wordmarkRef}
           to="/"
-          aria-label="MentorQ home"
+          aria-label={`${branding.platformName} home`}
           style={{ '--wordmark-mask': `url("${mentorQLogo}")` } as CSSProperties}
         >
-          <img
+          <BrandLogo
             className="brand-mark"
-            src={mentorQLogo}
-            alt="MentorQ"
-            width="58"
-            height="38"
+            src={branding.logoUrl}
+            alt={branding.platformName}
+            width={58}
+            height={38}
           />
         </Link>
 
@@ -431,6 +446,7 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
 
         <LandingSections
           theme={theme}
+          branding={branding}
           onToggleTheme={toggleTheme}
           onOpenAuth={openAuthModal}
           onReplayIntro={() => onReplayIntro?.()}
@@ -465,6 +481,7 @@ export function LandingPage({ initialModal, onReplayIntro }: LandingPageProps) {
         email={otpState.email}
         mode={otpState.mode}
         expectedRole={otpState.expectedRole}
+        platformName={branding.platformName}
         isRequestingResetCode={isRequestingResetCode}
         isVerifyingResetCode={isVerifyingResetCode}
         isResettingPassword={isResettingPassword}

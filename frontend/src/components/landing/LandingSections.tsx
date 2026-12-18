@@ -8,11 +8,13 @@ import {
   lightTheme,
 } from '@/design-system';
 import type { AuthModalMode } from '@/types/auth.types';
+import type { PlatformBranding } from '@/types/settings.types';
 import type { ThemeMode } from '@/store/themeStore';
-import mentorQLogo from '../../assets/mentorq-logo.svg?inline';
+import { BrandLogo } from '@/components/branding/BrandLogo';
 
 export interface LandingSectionsProps {
   theme: ThemeMode;
+  branding: PlatformBranding;
   onToggleTheme: (origin: HTMLButtonElement) => void;
   onOpenAuth: (mode: AuthModalMode) => void;
   onReplayIntro: () => void;
@@ -86,6 +88,7 @@ const PLATFORM_TOOLS = [
 
 export function LandingSections({
   theme,
+  branding,
   onToggleTheme,
   onOpenAuth,
   onReplayIntro,
@@ -131,7 +134,7 @@ export function LandingSections({
                 Skip scattered DMs and silent waitlists.
               </h3>
               <p className="text-[var(--mqds-muted-ink)] leading-relaxed m-0">
-                Frame your question once before joining line. MentorQ keeps you updated from
+                Frame your question once before joining line. {branding.platformName} keeps you updated from
                 pending review to active room readiness so study time stays uninterrupted.
               </p>
             </Card>
@@ -238,19 +241,19 @@ export function LandingSections({
 
       <footer className="mt-16 pt-8 pb-6 border-t border-[color:var(--mqds-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex items-center gap-3.5">
-          <img
-            src={mentorQLogo}
-            alt="MentorQ"
-            width="44"
-            height="29"
+          <BrandLogo
+            src={branding.logoUrl}
+            alt={branding.platformName}
+            width={44}
+            height={29}
             className="shrink-0"
           />
           <div>
             <strong className="block text-base font-bold tracking-tight text-[var(--mqds-text)]">
-              MentorQ
+              {branding.platformName}
             </strong>
             <span className="text-sm text-[var(--mqds-muted)]">
-              Live mentorship queues, calm focus rooms, and lasting study notes.
+              {branding.platformDescription}
             </span>
           </div>
         </div>
