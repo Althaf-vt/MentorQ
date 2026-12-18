@@ -10,6 +10,7 @@ export interface AuthUserDto {
 
 export interface AuthTokenResponseDto {
   access_token: string;
+  refresh_token?: string;
   user: AuthUserDto;
 }
 
@@ -21,6 +22,7 @@ export interface AuthMessageResponseDto {
 export interface AuthOtpVerifyResponseDto {
   message: string;
   access_token?: string;
+  refresh_token?: string;
   user?: AuthUserDto;
 }
 
