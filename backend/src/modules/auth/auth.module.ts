@@ -7,9 +7,16 @@ import { AuthService } from './services/auth.service.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { UsersModule } from '../users/users.module.js';
 import { Otp, OtpSchema } from './schemas/otp.schema.js';
+import {
+  RefreshToken,
+  RefreshTokenSchema,
+} from './schemas/refresh-token.schema.js';
 import { OtpRepository } from './repositories/otp.repository.js';
 import { OTP_REPOSITORY } from './repositories/otp.repository.interface.js';
+import { RefreshTokenRepository } from './repositories/refresh-token.repository.js';
+import { REFRESH_TOKEN_REPOSITORY } from './repositories/refresh-token.repository.interface.js';
 import { MailService } from './services/mail.service.js';
+import { RefreshTokenService } from './services/refresh-token.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { GoogleStrategy } from './strategies/google.strategy.js';
 
@@ -17,7 +24,10 @@ import { GoogleStrategy } from './strategies/google.strategy.js';
   imports: [
     UsersModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    MongooseModule.forFeature([{ name: Otp.name, schema: OtpSchema }]),
+    MongooseModule.forFeature([
+      { name: Otp.name, schema: OtpSchema },
+      { name: RefreshToken.name, schema: RefreshTokenSchema },
+    ]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -36,6 +46,11 @@ import { GoogleStrategy } from './strategies/google.strategy.js';
       provide: OTP_REPOSITORY,
       useClass: OtpRepository,
     },
+    {
+      provide: REFRESH_TOKEN_REPOSITORY,
+      useClass: RefreshTokenRepository,
+    },
+    RefreshTokenService,
   ],
   exports: [AuthService, PassportModule, MailService],
 })

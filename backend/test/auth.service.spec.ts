@@ -10,6 +10,7 @@ import { USER_ROLES, TOKEN_ACTORS } from '../src/common/constants/roles.constant
 import { USER_STATUS } from '../src/common/constants/user-status.constants.js';
 import type { UsersService } from '../src/modules/users/services/users.service.js';
 import type { MailService } from '../src/modules/auth/services/mail.service.js';
+import type { RefreshTokenService } from '../src/modules/auth/services/refresh-token.service.js';
 import type { IOtpRepository } from '../src/modules/auth/repositories/otp.repository.interface.js';
 import type { UserModel } from '../src/modules/users/types/user.type.js';
 
@@ -41,11 +42,16 @@ describe('AuthService suspended-account enforcement', () => {
   const findByIdMock = vi.fn();
   const findValidOtpMock = vi.fn();
   const markAsVerifiedMock = vi.fn();
+  const issueRefreshTokenMock = vi.fn();
   const signMock = vi.fn().mockReturnValue('signed-token');
   let service: AuthService;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    issueRefreshTokenMock.mockResolvedValue({
+      token: 'refresh-token-1',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
     const usersService = {
       findByEmail: findByEmailMock,
       findById: findByIdMock,
@@ -54,12 +60,31 @@ describe('AuthService suspended-account enforcement', () => {
       findValidOtp: findValidOtpMock,
       markAsVerified: markAsVerifiedMock,
     } as unknown as IOtpRepository;
+    const refreshTokenService = {
+      issueRefreshToken: issueRefreshTokenMock,
+    } as unknown as RefreshTokenService;
     service = new AuthService(
       usersService,
       { sign: signMock } as unknown as JwtService,
       {} as unknown as MailService,
       otpRepository,
+      refreshTokenService,
     );
+  });
+
+  it('issues a refresh token with a successful login', async () => {
+    const passwordHash = await bcrypt.hash('pw', 4);
+    findByEmailMock.mockResolvedValue(
+      makeUser({ passwordHash, password_hash: passwordHash }),
+    );
+
+    const result = await service.login({
+      email: 'student@example.com',
+      password: 'pw',
+    });
+
+    expect(result.refresh_token).toBe('refresh-token-1');
+    expect(issueRefreshTokenMock).toHaveBeenCalledWith('user-1');
   });
 
   it('rejects suspended users at password login', async () => {
@@ -147,6 +172,7 @@ describe('AuthService suspended-account enforcement', () => {
       jwtService,
       {} as unknown as MailService,
       {} as unknown as IOtpRepository,
+      {} as unknown as RefreshTokenService,
     );
 
     await expect(isolated.validateToken('token')).resolves.toBeNull();

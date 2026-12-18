@@ -17,6 +17,7 @@ import {
 import type { IAdminRepository } from '../src/modules/admin/repositories/admin.repository.interface.js';
 import type { UsersService } from '../src/modules/users/services/users.service.js';
 import type { MailService } from '../src/modules/auth/services/mail.service.js';
+import type { RefreshTokenService } from '../src/modules/auth/services/refresh-token.service.js';
 import type { IOtpRepository } from '../src/modules/auth/repositories/otp.repository.interface.js';
 import type { UserModel } from '../src/modules/users/types/user.type.js';
 
@@ -187,6 +188,12 @@ describe('token issuer actor claims', () => {
       { sign: signMock } as unknown as JwtService,
       {} as unknown as MailService,
       {} as unknown as IOtpRepository,
+      {
+        issueRefreshToken: vi.fn().mockResolvedValue({
+          token: 'refresh-token-1',
+          expiresAt: new Date(Date.now() + 60_000),
+        }),
+      } as unknown as RefreshTokenService,
     );
 
     const result = await service.login({

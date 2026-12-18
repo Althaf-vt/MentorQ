@@ -6,6 +6,7 @@ import { UsersService } from '../../users/services/users.service.js';
 import { UserModel } from '../../users/types/user.type.js';
 import { OTP_REPOSITORY, type IOtpRepository } from '../repositories/otp.repository.interface.js';
 import { MailService } from './mail.service.js';
+import { RefreshTokenService } from './refresh-token.service.js';
 import { AuthDtoMapper } from '../mappers/auth.dto-mapper.js';
 import { RoleVerificationPolicy } from '../policies/role-verification.policy.js';
 import {
@@ -32,6 +33,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly mailService: MailService,
     @Inject(OTP_REPOSITORY) private readonly otpRepository: IOtpRepository,
+    private readonly refreshTokenService: RefreshTokenService,
   ) {}
 
   async register(userData: RegisterDto): Promise<AuthMessageResponseDto> {
@@ -108,22 +110,27 @@ export class AuthService {
 
     await this.otpRepository.markAsVerified(otp.id || otp._id);
 
-    let tokenData = {};
-    if (user) {
-      const updatedUser = await this.usersService.verifyUser(user.id || user._id);
-      tokenData = this.generateToken(updatedUser);
+    if (!user) {
+      return { message: AUTH_MESSAGES.OTP_VERIFIED };
     }
 
+    const updatedUser = await this.usersService.verifyUser(user.id || user._id);
+    const tokenData = await this.generateToken(updatedUser);
     return {
       message: AUTH_MESSAGES.OTP_VERIFIED,
       ...tokenData,
     };
   }
 
-  private generateToken(user: UserModel): AuthTokenResponseDto {
+  private async generateToken(user: UserModel): Promise<AuthTokenResponseDto> {
     const id = user.id || user._id;
     const payload = { sub: id, email: user.email, role: user.role, actor: TOKEN_ACTORS.USER };
-    return AuthDtoMapper.toTokenResponse(this.jwtService.sign(payload), user);
+    const refreshToken = await this.refreshTokenService.issueRefreshToken(id);
+    return AuthDtoMapper.toTokenResponse(
+      this.jwtService.sign(payload),
+      user,
+      refreshToken.token,
+    );
   }
 
   async validateGoogleUser(
