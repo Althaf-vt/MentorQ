@@ -4,16 +4,9 @@ import {
   Button,
   EmptyState,
   Modal,
-  Textarea,
   darkTheme,
   lightTheme,
 } from '@/design-system'
-
-export interface TriageMessage {
-  author: 'student' | 'mentor' | string
-  text: string
-  at?: string | number | Date
-}
 
 export interface TriageTicketItem {
   id: string
@@ -27,14 +20,12 @@ export interface TriageTicketItem {
   status?: string
   tags?: string[]
   createdAt?: string | number | Date
-  messages?: TriageMessage[]
 }
 
 export interface MentorTriageWorkspaceProps {
   tickets: TriageTicketItem[]
   onClaim?: (ticketId: string) => Promise<void> | void
   onDecline?: (ticketId: string) => Promise<void> | void
-  onMessage?: (ticketId: string, role: string, text: string) => Promise<boolean | void> | boolean | void
   isClaiming?: boolean
   className?: string
 }
@@ -43,15 +34,11 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
   tickets = [],
   onClaim,
   onDecline,
-  onMessage,
   isClaiming = false,
   className = '',
 }) => {
   const inboxHeading = useRef<HTMLHeadingElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [isDiscussing, setIsDiscussing] = useState(false)
-  const [draft, setDraft] = useState('')
-  const [discussionFailed, setDiscussionFailed] = useState(false)
   const [declineTarget, setDeclineTarget] = useState<TriageTicketItem | null>(null)
   const [statusMessage, setStatusMessage] = useState('')
 
@@ -88,7 +75,6 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
     try {
       await onClaim?.(id)
       setStatusMessage(`"${getTicketTopic(ticket)}" claimed and ready for focus session.`)
-      setIsDiscussing(false)
       requestAnimationFrame(() => inboxHeading.current?.focus())
     } catch {
       setStatusMessage('Failed to claim ticket. Please try again.')
@@ -103,28 +89,9 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
     try {
       await onDecline?.(id)
       setStatusMessage(`"${topic}" declined and removed from incoming queue.`)
-      setIsDiscussing(false)
       requestAnimationFrame(() => inboxHeading.current?.focus())
     } catch {
       setStatusMessage('Failed to decline ticket. Please try again.')
-    }
-  }
-
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selected || !draft.trim()) return
-    const id = getTicketId(selected)
-    const text = draft.trim()
-    try {
-      const res = await onMessage?.(id, 'mentor', text)
-      if (res === false) {
-        setDiscussionFailed(true)
-      } else {
-        setDraft('')
-        setDiscussionFailed(false)
-      }
-    } catch {
-      setDiscussionFailed(true)
     }
   }
 
@@ -156,7 +123,6 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
               const topic = getTicketTopic(t)
               const duration = getTicketDuration(t)
               const isSelected = selected ? getTicketId(selected) === tid : false
-              const hasMessages = t.messages && t.messages.length > 0
 
               return (
                 <button
@@ -165,15 +131,10 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
                   aria-pressed={isSelected}
                   onClick={() => {
                     setSelectedId(tid)
-                    setIsDiscussing(false)
-                    setDraft('')
-                    setDiscussionFailed(false)
                   }}
                 >
                   <strong>{topic}</strong>
-                  <span>
-                    {duration} min{hasMessages ? ' · Discussion' : ''}
-                  </span>
+                  <span>{duration} min</span>
                 </button>
               )
             })
@@ -244,14 +205,6 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
               </Button>
 
               <Button
-                variant="secondary"
-                aria-expanded={isDiscussing}
-                onClick={() => setIsDiscussing(!isDiscussing)}
-              >
-                {isDiscussing ? 'Hide discussion' : 'Discuss'}
-              </Button>
-
-              <Button
                 variant="danger-subtle"
                 className="triage-decline"
                 onClick={() => setDeclineTarget(selected)}
@@ -259,101 +212,12 @@ export const MentorTriageWorkspace: React.FC<MentorTriageWorkspaceProps> = ({
                 Decline
               </Button>
             </div>
-
-            {/* Pre-session Discussion Section */}
-            {isDiscussing && (
-              <section
-                className="request-discussion"
-                aria-label="Pre-session discussion"
-                style={{ marginTop: 16 }}
-              >
-                <h3>Pre-session discussion</h3>
-                <div
-                  className="live-thread"
-                  data-mqds={darkTheme}
-                  role="log"
-                  aria-label="Discussion messages"
-                  tabIndex={0}
-                >
-                  {selected.messages && selected.messages.length > 0 ? (
-                    selected.messages.map((msg, idx) => {
-                      const msgTime = msg.at
-                        ? typeof msg.at === 'number'
-                          ? new Date(msg.at)
-                          : new Date(String(msg.at))
-                        : null
-                      const isValidTime = msgTime && !isNaN(msgTime.getTime())
-
-                      return (
-                        <article
-                          key={idx}
-                          className="live-message"
-                          data-author={msg.author}
-                          style={{ marginBottom: 10 }}
-                        >
-                          <div>
-                            <strong>
-                              {msg.author === 'mentor'
-                                ? 'You (Mentor)'
-                                : getStudentName(selected)}
-                            </strong>
-                            {isValidTime && (
-                              <time dateTime={msgTime.toISOString()}>
-                                {msgTime.toLocaleTimeString([], {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </time>
-                            )}
-                          </div>
-                          <p>{msg.text}</p>
-                        </article>
-                      )
-                    })
-                  ) : (
-                    <EmptyState
-                      compact
-                      title="No messages yet"
-                      description="Send a quick clarifying note to the student before claiming."
-                    />
-                  )}
-                </div>
-
-                {onMessage && (
-                  <form
-                    className="discussion-form"
-                    data-mqds={darkTheme}
-                    onSubmit={handleSendMessage}
-                  >
-                    <Textarea
-                      label="Message the student"
-                      value={draft}
-                      maxLength={1000}
-                      rows={2}
-                      onChange={(event) => {
-                        setDraft(event.target.value)
-                        setDiscussionFailed(false)
-                      }}
-                      placeholder="e.g. Please share the repo link or error snippet…"
-                    />
-                    {discussionFailed && (
-                      <p role="alert" style={{ color: 'var(--mqds-error)', fontSize: '0.8rem', margin: 0 }}>
-                        This discussion is no longer open or failed to deliver.
-                      </p>
-                    )}
-                    <Button type="submit" disabled={!draft.trim()}>
-                      Send message
-                    </Button>
-                  </form>
-                )}
-              </section>
-            )}
           </section>
         ) : (
           <section aria-label="No request selected">
             <EmptyState
               title="No request selected"
-              description="Select a ticket from the inbox to review details, discuss, or claim."
+              description="Select a ticket from the inbox to review details and claim or decline it."
             />
           </section>
         )}
