@@ -8,7 +8,7 @@ export const notificationApi = baseApi.injectEndpoints({
       providesTags: ['Notification'],
     }),
 
-    markNotificationAsRead: builder.mutation<Notification, string>({
+    markNotificationAsRead: builder.mutation<Notification | null, string>({
       query: (id) => ({
         url: `/notifications/${id}/read`,
         method: 'PATCH',
@@ -18,7 +18,7 @@ export const notificationApi = baseApi.injectEndpoints({
         // Optimistically update the cached notification list
         const patchResult = dispatch(
           notificationApi.util.updateQueryData('getUserNotifications', undefined, (draft) => {
-            const notification = draft.find((n) => n._id === id)
+            const notification = draft.find((n) => n.id === id)
             if (notification) {
               notification.isRead = true
             }

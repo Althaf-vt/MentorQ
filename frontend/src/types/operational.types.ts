@@ -93,15 +93,15 @@ export interface SessionEndedEvent {
 export type NotificationType = 'SYSTEM' | 'TICKET' | 'SESSION' | 'REVIEW'
 
 export interface Notification {
-  _id: string
-  recipientId?: string
+  id: string
+  recipientId: string | null
   role: string
   title: string
   message: string
   type: NotificationType
   isRead: boolean
-  createdAt: string
-  updatedAt: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Review {
